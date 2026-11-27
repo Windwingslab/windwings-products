@@ -1,112 +1,108 @@
 import React, { useEffect, useState } from 'react';
-import rawProductsDb from '../products.json';
 import {
-  ProductsDatabase,
-  HERO_CTA_OPTIONS,
-} from './content/copyData';
+  SiteCmsDatabase,
+  ArticlePost,
+  loadCmsDatabase,
+  saveCmsDatabase,
+  resetCmsDatabase,
+} from './content/siteCmsData';
 import { Header } from './components/Header';
-import { ReviewToolbar } from './components/ReviewToolbar';
 import { FooterCTA } from './components/FooterCTA';
+import { ArticleModal } from './components/ArticleModal';
 import { HomePage } from './pages/HomePage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
+import { CoursesPage } from './pages/CoursesPage';
+import { ToolsPage } from './pages/ToolsPage';
+import { SoloCompanyPage } from './pages/SoloCompanyPage';
 import { AboutPage } from './pages/AboutPage';
+import { AdminPage } from './pages/AdminPage';
 
-const productsDb = rawProductsDb as ProductsDatabase;
-
-function parseHashRoute(hash: string): { path: string; section?: string } {
+function parseHashPath(hash: string): string {
   const cleaned = hash.replace(/^#/, '') || '/';
-  const [pathPart, queryPart] = cleaned.split('?');
-  const params = new URLSearchParams(queryPart || '');
-  return {
-    path: pathPart.startsWith('/') ? pathPart : `/${pathPart}`,
-    section: params.get('section') || undefined,
-  };
+  const [pathPart] = cleaned.split('?');
+  return pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
 }
 
 export const App: React.FC = () => {
-  const [route, setRoute] = useState(() => parseHashRoute(window.location.hash));
-  const [reviewMode, setReviewMode] = useState<boolean>(true);
-  const [headlineKey, setHeadlineKey] = useState<'A' | 'B'>('B');
-  const [ctaKey, setCtaKey] =
-    useState<keyof typeof HERO_CTA_OPTIONS>('featured_product');
-  const [showUnlisted, setShowUnlisted] = useState<boolean>(false);
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    parseHashPath(window.location.hash)
+  );
+  const [cms, setCms] = useState<SiteCmsDatabase>(() => loadCmsDatabase());
+  const [activeModalPost, setActiveModalPost] = useState<ArticlePost | null>(
+    null
+  );
 
   useEffect(() => {
     const handleHashChange = () => {
-      const next = parseHashRoute(window.location.hash);
-      setRoute(next);
-      if (next.section === 'products') {
-        setTimeout(() => {
-          document
-            .getElementById('products-section')
-            ?.scrollIntoView({ behavior: 'smooth' });
-        }, 60);
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      setCurrentPath(parseHashPath(window.location.hash));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const allProducts = productsDb.products;
-  const listedProducts = allProducts.filter((p) => p.listed);
-  const activeCta = HERO_CTA_OPTIONS[ctaKey];
+  // Also check if remote cms-data.json on GitHub Pages has newer content when no local edits exist
+  useEffect(() => {
+    const hasLocalCustom = localStorage.getItem('windwings_fengrenyuan_cms_v2');
+    if (hasLocalCustom) return;
+    fetch('./cms-data.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((remoteDb: SiteCmsDatabase | null) => {
+        if (remoteDb && Array.isArray(remoteDb.posts)) {
+          setCms(remoteDb);
+        }
+      })
+      .catch(() => {
+        // Fallback to bundled INITIAL_CMS_DB
+      });
+  }, []);
 
-  const isProductDetail = route.path.startsWith('/products/');
-  const productSlug = isProductDetail
-    ? route.path.replace('/products/', '').trim()
-    : '';
-  const isAbout = route.path === '/about';
+  const handleUpdateCms = (nextDb: SiteCmsDatabase) => {
+    setCms(nextDb);
+    saveCmsDatabase(nextDb);
+  };
+
+  const handleResetCms = () => {
+    const initial = resetCmsDatabase();
+    setCms(initial);
+  };
+
+  const renderPage = () => {
+    if (currentPath.startsWith('/courses')) {
+      return <CoursesPage cms={cms} onSelectPost={setActiveModalPost} />;
+    }
+    if (currentPath.startsWith('/tools')) {
+      return <ToolsPage cms={cms} />;
+    }
+    if (currentPath.startsWith('/solo-company')) {
+      return <SoloCompanyPage cms={cms} onSelectPost={setActiveModalPost} />;
+    }
+    if (currentPath.startsWith('/about')) {
+      return <AboutPage reviewMode={false} />;
+    }
+    if (currentPath.startsWith('/admin')) {
+      return (
+        <AdminPage
+          cms={cms}
+          onUpdateCms={handleUpdateCms}
+          onResetCms={handleResetCms}
+          onPreviewPost={setActiveModalPost}
+        />
+      );
+    }
+    return <HomePage cms={cms} onSelectPost={setActiveModalPost} />;
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-ink text-text">
-      <Header
-        currentPath={route.path}
-        reviewMode={reviewMode}
-        onToggleReviewMode={() => setReviewMode((prev) => !prev)}
-        primaryCtaLabel={activeCta.label}
-        primaryCtaHash={activeCta.targetHash}
-      />
+      <Header currentPath={currentPath} />
 
-      <ReviewToolbar
-        reviewMode={reviewMode}
-        headlineKey={headlineKey}
-        onChangeHeadlineKey={setHeadlineKey}
-        ctaKey={ctaKey}
-        onChangeCtaKey={setCtaKey}
-        showUnlisted={showUnlisted}
-        onToggleShowUnlisted={() => setShowUnlisted((prev) => !prev)}
-        totalProductsCount={allProducts.length}
-        listedProductsCount={listedProducts.length}
-      />
+      <main className="flex-1">{renderPage()}</main>
 
-      <main className="flex-1">
-        {isProductDetail ? (
-          <ProductDetailPage
-            slug={productSlug}
-            products={allProducts}
-            reviewMode={reviewMode}
-          />
-        ) : isAbout ? (
-          <AboutPage reviewMode={reviewMode} />
-        ) : (
-          <HomePage
-            products={allProducts}
-            headlineKey={headlineKey}
-            primaryCtaLabel={activeCta.label}
-            primaryCtaHash={activeCta.targetHash}
-            reviewMode={reviewMode}
-            showUnlisted={showUnlisted}
-            onToggleShowUnlisted={() => setShowUnlisted((prev) => !prev)}
-          />
-        )}
-      </main>
+      <FooterCTA />
 
-      <FooterCTA
-        primaryCtaLabel={activeCta.label}
-        primaryCtaHash={activeCta.targetHash}
-        reviewMode={reviewMode}
+      <ArticleModal
+        post={activeModalPost}
+        onClose={() => setActiveModalPost(null)}
       />
     </div>
   );

@@ -154,29 +154,27 @@ export const AboutPage: React.FC<AboutPageProps> = ({ reviewMode }) => {
             </div>
           </div>
 
-          {/* Dual-Site Architecture Explanation (Personal Site vs Company Site) */}
+          {/* Solo Company Membership Conversion Bridge (Replaced company site card) */}
           <div className="surface-card-featured rounded-[20px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
               <div className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] text-brand uppercase">
                 <Building2 className="w-3.5 h-3.5" />
-                <span>WINDWINGS DUAL-SITE MATRIX // 双站定位说明</span>
+                <span>WINDWINGS SOLO COMPANY SYSTEM // 会员与一人公司计划</span>
               </div>
               <h3 className="text-[20px] font-medium text-text">
-                需要演唱会视觉、舞台影像或商业品牌合作？
+                准备好把你的审美做成高溢价一人公司了吗？
               </h3>
               <p className="text-[13px] text-muted leading-relaxed">
-                本站（风人院）专注于设计师个人数字产品、AI 课程与方法论沉淀；商业视觉委托与大型演出案例请访问北京风翮文化传媒有限公司（风翮设计实验室）官方网站。
+                从 199 元解锁 3 个基础工具与每日热点选题，到 998 元/年全课通订阅，再到 3999 元/年风哥每日打卡监督、项目合作与全产品分销权。
               </p>
             </div>
 
             <div className="flex flex-col gap-2.5 shrink-0">
               <a
-                href={ABOUT_COPY.contact.companySite}
-                target="_blank"
-                rel="noreferrer"
+                href="#/solo-company"
                 className="btn-brand px-5 py-3 text-[12px]"
               >
-                <span>访问风翮公司官网</span>
+                <span>查看 199 / 998 / 3999 三档会员</span>
                 <ArrowUpRight className="w-4 h-4" />
               </a>
               <div className="flex items-center justify-center gap-4 text-[11px] font-mono text-muted">
