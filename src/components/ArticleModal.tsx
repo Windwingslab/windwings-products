@@ -7,7 +7,7 @@ import {
   Clock,
   Calendar,
   Sparkles,
-  ArrowUpRight,
+  ArrowRight,
 } from 'lucide-react';
 
 interface ArticleModalProps {
@@ -30,21 +30,21 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl bg-raise border border-[var(--line-2)] rounded-[22px] overflow-hidden my-auto max-h-[90vh] flex flex-col"
+        className="w-full max-w-3xl bg-white border border-black/10 rounded-[24px] shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Bar */}
-        <div className="px-6 py-4 border-b border-[var(--line)] flex items-center justify-between gap-4 bg-ink/80">
+        <div className="px-6 py-4 border-b border-black/[0.08] flex items-center justify-between gap-4 bg-[#F4F4F4]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[11px] tracking-[0.12em] text-brand">
+            <span className="font-mono text-[11px] font-bold tracking-wider text-[#212121] px-2.5 py-1 rounded-full bg-white border border-black/10">
               {post.issueNumber}
             </span>
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono border ${tierInfo.colorClass}`}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-mono border ${tierInfo.colorClass}`}
             >
               {tierInfo.label}
             </span>
@@ -52,27 +52,24 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full border border-[var(--line-2)] flex items-center justify-center text-muted hover:text-brand hover:border-brand transition-colors"
+            className="w-8 h-8 rounded-full bg-white border border-black/15 flex items-center justify-center text-[#212121] hover:bg-[#212121] hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Scrollable Article Content (WeChat Official Account Article Layout) */}
+        {/* Scrollable WeChat Article Reader Body */}
         <div className="p-6 sm:p-10 overflow-y-auto space-y-6">
-          {/* Cover Header */}
-          <div
-            className="rounded-2xl p-6 sm:p-8 border border-[var(--line)] relative overflow-hidden"
-            style={{ background: post.coverGradient }}
-          >
+          {/* Header Banner */}
+          <div className="rounded-[20px] p-6 sm:p-8 bg-[#F4F4F4] border border-black/[0.07]">
             {post.coverImage && (
               <img
                 src={post.coverImage}
                 alt={post.title}
-                className="w-full max-h-64 object-cover rounded-xl mb-5 border border-white/10"
+                className="w-full max-h-64 object-cover rounded-xl mb-5 border border-black/10"
               />
             )}
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-text/80 mb-3">
+            <div className="flex flex-wrap items-center gap-3 text-[12px] font-mono text-[#555555] mb-3">
               <span className="inline-flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
                 {post.date}
@@ -83,17 +80,17 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
                 预计阅读 {post.readMinutes} 分钟
               </span>
             </div>
-            <h1 className="text-[22px] sm:text-[30px] font-medium tracking-[-0.02em] text-text leading-snug">
+            <h1 className="text-[24px] sm:text-[32px] font-bold tracking-[-0.03em] text-[#212121] leading-snug">
               {post.title}
             </h1>
-            <p className="mt-2.5 text-[14px] sm:text-[15px] text-text/85 leading-relaxed">
+            <p className="mt-3 text-[15px] sm:text-[16px] text-[#555555] leading-relaxed">
               {post.subtitle}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {post.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2.5 py-0.5 rounded-full text-[11px] bg-black/35 text-text/90 border border-white/15"
+                  className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white text-[#212121] border border-black/10"
                 >
                   #{tag}
                 </span>
@@ -101,28 +98,28 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
             </div>
           </div>
 
-          {/* Style Reference & Prompt Quick Copy Bar */}
+          {/* Style Reference & Prompt Copy Card */}
           {(post.styleRefCode || post.promptCode) && (
-            <div className="surface-card-featured rounded-xl p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-brand uppercase">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  今日高审美提示词 & 风格码（点击一键复制）
+            <div className="rounded-[18px] p-5 bg-[#E7F1FF] border border-[#5B8DEF]/30 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#0A0D27] uppercase">
+                  <Sparkles className="w-4 h-4 text-[#5B8DEF]" />
+                  随文附赠 · 高审美提示词 & 风格码（点击一键复制）
                 </span>
                 {post.styleRefCode && (
                   <button
                     type="button"
                     onClick={() => handleCopy(post.styleRefCode!)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand text-ink font-mono text-[11px] font-medium"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#212121] text-white font-mono text-[11px] font-semibold hover:scale-105 transition-transform"
                   >
                     {copiedText === post.styleRefCode ? (
                       <>
-                        <Check className="w-3 h-3" />
+                        <Check className="w-3.5 h-3.5 text-[#D1F48C]" />
                         <span>已复制风格码</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3 h-3" />
+                        <Copy className="w-3.5 h-3.5" />
                         <span>复制 {post.styleRefCode}</span>
                       </>
                     )}
@@ -131,24 +128,24 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
               </div>
 
               {post.promptCode && (
-                <div className="bg-ink/90 border border-[var(--line)] rounded-lg p-3.5 flex items-start justify-between gap-3">
-                  <code className="font-mono text-[12px] text-steel leading-relaxed break-all">
+                <div className="bg-white border border-black/10 rounded-xl p-3.5 flex items-start justify-between gap-3">
+                  <code className="font-mono text-[12px] text-[#212121] leading-relaxed break-all">
                     {post.promptCode}
                   </code>
                   <button
                     type="button"
                     onClick={() => handleCopy(post.promptCode!)}
-                    className="px-2.5 py-1.5 rounded bg-raise border border-[var(--line-2)] text-[11px] font-mono text-text hover:border-brand shrink-0 inline-flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-[#F4F4F4] hover:bg-[#212121] hover:text-white text-[11px] font-mono font-semibold text-[#212121] shrink-0 inline-flex items-center gap-1 transition-colors"
                   >
                     {copiedText === post.promptCode ? (
                       <>
-                        <Check className="w-3 h-3 text-brand" />
+                        <Check className="w-3 h-3" />
                         <span>已复制</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-3 h-3" />
-                        <span>复制词条</span>
+                        <span>复制提示词</span>
                       </>
                     )}
                   </button>
@@ -157,16 +154,17 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
             </div>
           )}
 
-          {/* Rich Content Blocks */}
-          <div className="space-y-5 text-[15px] leading-[1.85] text-text/90">
+          {/* Content Blocks */}
+          <div className="space-y-5 text-[15.5px] leading-[1.8] text-[#212121]/85">
             {post.contentBlocks.map((block, idx) => {
               if (block.type === 'heading') {
                 return (
                   <h2
                     key={idx}
-                    className="text-[19px] sm:text-[21px] font-medium text-text pt-3 border-l-2 border-brand pl-3"
+                    className="text-[20px] sm:text-[22px] font-bold text-[#212121] pt-3 flex items-center gap-2.5"
                   >
-                    {block.text}
+                    <span className="w-2 h-6 rounded-full bg-[#FFFA64] border border-black/20 inline-block" />
+                    <span>{block.text}</span>
                   </h2>
                 );
               }
@@ -174,7 +172,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
                 return (
                   <blockquote
                     key={idx}
-                    className="p-4 sm:p-5 rounded-xl bg-deep/70 border border-brand/30 text-text font-medium"
+                    className="p-5 rounded-2xl bg-[#FFFA64]/60 border border-black/10 text-[#212121] font-semibold"
                   >
                     “{block.text}”
                   </blockquote>
@@ -184,11 +182,11 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
                 return (
                   <ul
                     key={idx}
-                    className="space-y-2.5 bg-ink/60 p-5 rounded-xl border border-[var(--line)]"
+                    className="space-y-2.5 bg-[#F4F4F4] p-5 rounded-2xl border border-black/[0.06]"
                   >
                     {(block.items || []).map((item, i) => (
                       <li key={i} className="flex items-start gap-2.5">
-                        <span className="text-brand font-mono text-[12px] mt-1">
+                        <span className="px-2 py-0.5 rounded-full bg-white border border-black/10 font-mono text-[11px] font-bold text-[#212121] mt-0.5">
                           0{i + 1}
                         </span>
                         <span>{item}</span>
@@ -201,24 +199,24 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
                 return (
                   <div
                     key={idx}
-                    className="bg-ink border border-[var(--line-2)] rounded-xl p-4 space-y-2"
+                    className="bg-[#212121] text-white rounded-2xl p-5 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12px] text-muted font-mono">
+                      <span className="text-[12px] text-white/70 font-mono">
                         {block.text || 'PROMPT // 提示词与风格码'}
                       </span>
                       {block.code && (
                         <button
                           type="button"
                           onClick={() => handleCopy(block.code!)}
-                          className="text-[11px] font-mono text-brand hover:underline inline-flex items-center gap-1"
+                          className="px-3 py-1 rounded-full bg-[#FFFA64] text-[#212121] text-[11px] font-mono font-bold inline-flex items-center gap-1"
                         >
                           <Copy className="w-3 h-3" />
                           {copiedText === block.code ? '已复制' : '一键复制'}
                         </button>
                       )}
                     </div>
-                    <pre className="font-mono text-[12px] text-steel whitespace-pre-wrap break-words bg-raise p-3 rounded-lg">
+                    <pre className="font-mono text-[12.5px] text-[#D1F48C] whitespace-pre-wrap break-words bg-white/10 p-3.5 rounded-xl">
                       {block.code}
                     </pre>
                   </div>
@@ -230,10 +228,10 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
                     <img
                       src={block.imageUrl}
                       alt={block.caption || post.title}
-                      className="w-full rounded-xl border border-[var(--line)]"
+                      className="w-full rounded-2xl border border-black/10"
                     />
                     {block.caption && (
-                      <figcaption className="text-center text-[12px] text-muted font-mono">
+                      <figcaption className="text-center text-[12px] text-[#555555] font-mono">
                         {block.caption}
                       </figcaption>
                     )}
@@ -245,21 +243,19 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
           </div>
         </div>
 
-        {/* Bottom Conversion Bar */}
-        <div className="px-6 py-4 border-t border-[var(--line)] bg-ink flex flex-wrap items-center justify-between gap-4">
-          <div className="text-[12px] text-muted">
-            想要解锁全站课程、每日热点选题、高审美风格码与自研工具？
-          </div>
-          <div className="flex items-center gap-3">
-            <a
-              href="#/solo-company"
-              onClick={onClose}
-              className="btn-brand px-5 py-2 text-[12px]"
-            >
-              <span>查看 199 / 998 / 3999 三档会员权益</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
+        {/* Bottom Bar */}
+        <div className="px-6 py-4 border-t border-black/[0.08] bg-[#F4F4F4] flex flex-wrap items-center justify-between gap-4">
+          <span className="text-[13px] font-medium text-[#555555]">
+            解锁全站课程、每日热点选题、高审美风格码与自研工具插件
+          </span>
+          <a
+            href="#/solo-company"
+            onClick={onClose}
+            className="ploy-btn-primary !py-2.5 !px-5 !text-[13px]"
+          >
+            <span>查看 199 / 998 / 3999 三档会员</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
         </div>
       </div>
     </div>

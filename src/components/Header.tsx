@@ -1,25 +1,25 @@
-import React from 'react';
-import {
-  ArrowUpRight,
-  PenSquare,
-  Sparkles,
-  BookOpen,
-  Wrench,
-  Flame,
-  User,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { PenSquare, Menu, X, ArrowUpRight } from 'lucide-react';
 
 interface HeaderProps {
   currentPath: string;
 }
 
+/**
+ * Replicates Ploy.ai's signature Floating Split-Pill Navigation:
+ * - Fixed top-5 floating white capsule on left with sibling-dimming hover effect
+ * - Product -> Solutions -> Resources -> Pricing flow
+ * - Floating action capsules on right with cubic-bezier(.32,.72,0,1) scale physics
+ */
 export const Header: React.FC<HeaderProps> = ({ currentPath }) => {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   const navItems = [
-    { path: '/', label: '首页 · 风人院', icon: null },
-    { path: '/courses', label: '课程专区', icon: BookOpen },
-    { path: '/tools', label: '产品工具 & 素材', icon: Wrench },
-    { path: '/solo-company', label: '一人公司 & 会员售卖', icon: Flame },
-    { path: '/about', label: '关于季鹏', icon: User },
+    { path: '/', label: '全景首页' },
+    { path: '/courses', label: '产品与课程' },
+    { path: '/tools', label: '工具与资源' },
+    { path: '/solo-company', label: '解决方案 & 价格' },
+    { path: '/about', label: '关于风哥' },
   ];
 
   const isActive = (itemPath: string) => {
@@ -28,103 +28,117 @@ export const Header: React.FC<HeaderProps> = ({ currentPath }) => {
   };
 
   return (
-    <header className="site-header">
-      <div className="shell-container h-full flex items-center justify-between gap-3">
-        {/* Left Brand Wordmark */}
-        <a
-          href="#/"
-          className="flex items-center gap-2.5 group focus:outline-none shrink-0"
-          aria-label="风翮 WINDWINGS 个人风人院首页"
-        >
-          <span className="inline-block w-2 h-2 rounded-full bg-brand group-hover:scale-125 transition-transform" />
-          <div className="flex items-baseline gap-2">
-            <span className="text-[16px] sm:text-[17px] font-medium tracking-[-0.03em] text-text">
-              风翮 WINDWINGS
+    <header className="fixed top-4 sm:top-6 left-0 right-0 z-40 flex justify-center pointer-events-none px-4 sm:px-6">
+      <div className="w-full max-w-[1360px] flex items-center justify-between gap-4">
+        {/* Left Floating White Pill (Ploy Signature) */}
+        <div className="pointer-events-auto flex items-center gap-7 bg-white/95 backdrop-blur-md px-5 sm:px-6 h-12 rounded-[44px] shadow-[0_6px_24px_-10px_rgba(20,22,28,0.18)] ring-1 ring-black/[0.06]">
+          <a
+            href="#/"
+            className="flex items-center gap-2 font-heading font-extrabold text-[19px] tracking-[-0.03em] text-[#212121] shrink-0"
+          >
+            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#FFFA64] text-[#212121] text-[12px] font-mono font-bold border border-black/10">
+              风
             </span>
-            <span className="hidden sm:inline-block font-mono text-[10px] tracking-[0.14em] text-brand uppercase border-l border-[var(--line-2)] pl-2">
-              个人风人院
+            <span>风人院</span>
+            <span className="hidden sm:inline-block text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#F4F4F4] text-[#555555]">
+              WINDWINGS
             </span>
-          </div>
-        </a>
+          </a>
 
-        {/* Center Navigation (Desktop) */}
-        <nav className="hidden editorial:flex items-center gap-6 text-[12px] tracking-[0.04em] text-muted">
-          {navItems.map((item, idx) => {
+          {/* Desktop Navigation with Ploy's Sibling-Dimming Hover Effect */}
+          <nav className="hidden editorial:flex items-center gap-6 group/nav">
+            {navItems.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <a
+                  key={item.path}
+                  href={`#${item.path}`}
+                  className={`text-[15px] font-semibold transition-colors duration-200 group-hover/nav:text-[#212121]/30 hover:!text-[#212121] ${
+                    active ? 'text-[#212121]' : 'text-[#212121]/70'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          {/* Mobile Hamburger Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="editorial:hidden p-1.5 -mr-1 text-[#212121] hover:opacity-70"
+            aria-label="打开导航菜单"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {/* Right Floating Action Pills */}
+        <div className="pointer-events-auto flex items-center gap-2.5">
+          <a
+            href="#/admin"
+            className={`ploy-btn-secondary !py-2.5 !px-4 !text-[13.5px] ${
+              currentPath.startsWith('/admin')
+                ? '!bg-[#FFFA64] !border-[#212121]'
+                : ''
+            }`}
+          >
+            <PenSquare className="w-3.5 h-3.5" />
+            <span>公众号后台</span>
+          </a>
+
+          <a
+            href="#/solo-company"
+            className="ploy-btn-primary !py-2.5 !px-5 !text-[13.5px]"
+          >
+            <span>立即加入</span>
+            <span className="hidden sm:inline text-[#FFFA64] font-mono text-[12px]">
+              ¥199起
+            </span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </div>
+
+      {/* Mobile Dropdown Popover */}
+      {mobileOpen && (
+        <div className="pointer-events-auto editorial:hidden fixed top-20 left-4 right-4 bg-white rounded-[24px] p-5 shadow-[0_20px_48px_-12px_rgba(20,22,28,0.28)] ring-1 ring-black/[0.08] space-y-2 z-50">
+          {navItems.map((item) => {
             const active = isActive(item.path);
             return (
               <a
                 key={item.path}
                 href={`#${item.path}`}
-                className={`py-2 transition-colors hover:text-text relative flex items-center gap-1.5 ${
-                  active ? 'text-text font-medium' : ''
+                onClick={() => setMobileOpen(false)}
+                className={`block px-4 py-3 rounded-xl text-[16px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-[#FFFA64] text-[#212121]'
+                    : 'text-[#212121]/75 hover:bg-[#F4F4F4]'
                 }`}
               >
-                <span className="font-mono text-[10px] text-muted">
-                  0{idx + 1}
-                </span>
-                <span>{item.label}</span>
-                {active && (
-                  <span className="absolute bottom-0 left-0 w-full h-[2px] bg-brand" />
-                )}
+                {item.label}
               </a>
             );
           })}
-        </nav>
-
-        {/* Right Actions: WeChat-Style Admin CMS + Membership CTA */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <a
-            href="#/admin"
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono text-[11px] border transition-colors ${
-              currentPath.startsWith('/admin')
-                ? 'bg-brand text-ink border-brand font-medium'
-                : 'bg-raise border-[var(--line-2)] text-steel hover:border-brand hover:text-text'
-            }`}
-          >
-            <PenSquare className="w-3.5 h-3.5" />
-            <span>内容后台</span>
-          </a>
-
-          <a
-            href="#/solo-company"
-            className="btn-brand px-3.5 py-1.5 text-[11px] tracking-[0.04em]"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>加入会员 ¥199起</span>
-            <ArrowUpRight className="w-3.5 h-3.5 hidden sm:inline" />
-          </a>
-        </div>
-      </div>
-
-      {/* Mobile Sub-nav (< 900px) */}
-      <div className="editorial:hidden border-t border-[var(--line)] bg-ink/95 px-4 py-2 flex items-center gap-4 overflow-x-auto no-scrollbar text-[11px] text-muted whitespace-nowrap">
-        {navItems.map((item) => {
-          const active = isActive(item.path);
-          return (
+          <div className="pt-2 border-t border-black/10 flex items-center gap-2">
             <a
-              key={item.path}
-              href={`#${item.path}`}
-              className={
-                active
-                  ? 'text-brand font-medium border-b border-brand pb-0.5'
-                  : 'hover:text-text'
-              }
+              href="#/admin"
+              onClick={() => setMobileOpen(false)}
+              className="flex-1 text-center py-3 rounded-full bg-[#F4F4F4] text-[#212121] font-semibold text-[14px]"
             >
-              {item.label}
+              ✍️ 公众号式发文后台
             </a>
-          );
-        })}
-        <a
-          href="#/admin"
-          className={
-            currentPath.startsWith('/admin')
-              ? 'text-brand font-medium ml-auto'
-              : 'text-steel font-mono ml-auto'
-          }
-        >
-          ✍️ 发文后台
-        </a>
-      </div>
+            <a
+              href="#/solo-company"
+              onClick={() => setMobileOpen(false)}
+              className="flex-1 text-center py-3 rounded-full bg-[#212121] text-white font-semibold text-[14px]"
+            >
+              三档会员方案 →
+            </a>
+          </div>
+        </div>
+      )}
     </header>
   );
 };

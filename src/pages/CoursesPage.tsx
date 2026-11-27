@@ -10,7 +10,7 @@ import {
   Sparkles,
   Calendar,
   Clock,
-  ArrowUpRight,
+  ArrowRight,
   Copy,
   Check,
   Search,
@@ -57,60 +57,75 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
   };
 
   return (
-    <div className="shell-container pt-10 pb-20 space-y-16">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-6 pb-8 border-b border-[var(--line)]">
-        <div className="space-y-3 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-raise border border-[var(--line-2)] font-mono text-[11px] text-brand">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>WINDWINGS CURRICULUM CENTER // 独立课程展示专区</span>
-          </div>
-          <h1 className="text-[32px] sm:text-[48px] font-medium tracking-[-0.03em] text-text leading-tight">
-            设计思维觉醒 × 每日更新实操课
-          </h1>
-          <p className="text-[15px] text-muted leading-relaxed">
-            第一部分为《设计思维觉醒课》核心体系模块；第二部分为不断连载的《每日更新课》。开通 998 元/年会员即可解锁全站所有课程权限。
-          </p>
+    <div className="pt-[124px] sm:pt-[144px] pb-16 px-4 sm:px-6 space-y-10">
+      {/* Ploy-Style Hero Header */}
+      <section className="max-w-5xl mx-auto text-center space-y-5">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-black/10 text-[12px] font-semibold text-[#212121] shadow-sm">
+          <BookOpen className="w-3.5 h-3.5 text-[#5B8DEF]" />
+          <span>PRODUCT & CURRICULUM // 独立课程展示专页</span>
         </div>
 
-        <a href="#/solo-company" className="btn-brand px-6 py-3 text-[13px]">
-          <Sparkles className="w-4 h-4" />
-          <span>开通 998/年 全课通会员</span>
-          <ArrowUpRight className="w-4 h-4" />
-        </a>
-      </div>
+        <h1 className="ploy-display-hero text-[42px] sm:text-[68px] lg:text-[82px]">
+          设计思维觉醒 × 每日更新实操课
+        </h1>
 
-      {/* —— 第一课程板块：设计思维觉醒课（核心体系课） —— */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow-mono text-brand">
-              COURSE 01 // CORE CURRICULUM
-            </p>
-            <h2 className="mt-1 text-[26px] sm:text-[34px] font-medium tracking-[-0.025em] text-text">
+        <p className="text-[16px] sm:text-[18px] text-[#212121]/72 max-w-2xl mx-auto leading-[1.55]">
+          第一课程为《设计思维觉醒课》核心体系模块；第二课程为持续连载、不断更新的《每日更新课》。开通 998 元/年全课通会员即可解锁全站所有课程。
+        </p>
+
+        <div className="pt-1 flex flex-wrap justify-center gap-3">
+          <a href="#/solo-company" className="ploy-btn-primary">
+            <Sparkles className="w-4 h-4 text-[#FFFA64]" />
+            <span>开通 998/年 全课通会员</span>
+            <ArrowRight className="w-4 h-4" />
+          </a>
+          <a href="#/admin" className="ploy-btn-secondary">
+            <span>✍️ 去公众号后台更新每日课程</span>
+          </a>
+        </div>
+      </section>
+
+      {/* —— 第一课程板块：《设计思维觉醒课》（核心体系课） —— */}
+      <section className="max-w-[1360px] mx-auto ploy-section-island p-6 sm:p-12 space-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/[0.08] pb-6">
+          <div className="space-y-2">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#FFB8FC] text-[#9A0103] font-mono text-[11px] font-bold">
+              COURSE 01 // 核心体系课
+            </span>
+            <h2 className="ploy-section-title text-[28px] sm:text-[40px]">
               第一课程：《设计思维觉醒课》
             </h2>
-            <p className="mt-1 text-[14px] text-muted">
-              从底层重塑你的高客单价审美系统、Alpha 提示词架构与顾问式报价逻辑。
+            <p className="text-[15px] text-[#212121]/70">
+              从底层重塑你的高客单价审美控场力、Alpha 提示词架构与三档锚定报价逻辑。
             </p>
           </div>
-          <span className="font-mono text-[12px] text-steel">
-            共 {awakeningCourses.length} 讲核心体系章节 · 点击卡片即可在线研读
+          <span className="font-mono text-[12px] font-semibold text-[#555555]">
+            共 {awakeningCourses.length} 大核心觉醒模块 · 点击卡片直接研读
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {awakeningCourses.map((course, idx) => {
             const tier = TIER_LABELS[course.accessTier];
+            const headerColors = [
+              'bg-[#FFB8FC]/55',
+              'bg-[#C3DBFF]/65',
+              'bg-[#D1F48C]/65',
+              'bg-[#FFFA64]/75',
+            ];
             return (
               <article
                 key={course.id}
                 onClick={() => onSelectPost(course)}
-                className="surface-card-featured rounded-[20px] p-6 sm:p-7 flex flex-col justify-between gap-6 cursor-pointer hover:border-brand transition-all group"
+                className="bg-[#F4F4F4] hover:bg-white rounded-[20px] p-6 sm:p-7 border border-black/[0.08] flex flex-col justify-between gap-6 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_16px_36px_-14px_rgba(20,22,28,0.14)] group"
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
-                    <span className="font-mono text-[11px] tracking-[0.12em] text-brand">
+                  <div
+                    className={`rounded-2xl p-4 ${
+                      headerColors[idx % headerColors.length]
+                    } flex items-center justify-between gap-2`}
+                  >
+                    <span className="font-mono text-[11px] font-bold text-[#212121]">
                       0{idx + 1} · {course.issueNumber}
                     </span>
                     <span
@@ -121,10 +136,10 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                   </div>
 
                   <div>
-                    <h3 className="text-[20px] sm:text-[22px] font-medium text-text group-hover:text-brand transition-colors leading-snug">
+                    <h3 className="text-[20px] sm:text-[23px] font-bold tracking-[-0.025em] text-[#212121] leading-snug">
                       {course.title}
                     </h3>
-                    <p className="mt-2 text-[13.5px] text-text/80 leading-relaxed">
+                    <p className="mt-2 text-[14px] text-[#555555] leading-relaxed">
                       {course.subtitle}
                     </p>
                   </div>
@@ -133,7 +148,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                     {course.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="px-2.5 py-0.5 rounded bg-ink/80 border border-[var(--line)] text-[11px] text-muted font-mono"
+                        className="px-2.5 py-0.5 rounded-full bg-white border border-black/10 text-[11px] font-semibold text-[#212121]"
                       >
                         #{tag}
                       </span>
@@ -141,14 +156,14 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[var(--line)] flex items-center justify-between text-[12px]">
-                  <span className="inline-flex items-center gap-1.5 text-muted font-mono">
+                <div className="pt-4 border-t border-black/[0.08] flex items-center justify-between text-[13px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#555555] font-mono">
                     <Clock className="w-3.5 h-3.5" />
-                    学习时长约 {course.readMinutes} 分钟
+                    约 {course.readMinutes} 分钟
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-brand font-medium">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#212121] group-hover:translate-x-1 transition-transform">
                     <PlayCircle className="w-4 h-4" />
-                    <span>开始学习章节</span>
+                    <span>开始学习章节 →</span>
                   </span>
                 </div>
               </article>
@@ -157,48 +172,45 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
         </div>
       </section>
 
-      {/* —— 第二课程板块：每日更新的课程（所有连载内容全部展示在这里，不断更新） —— */}
-      <section className="pt-12 border-t border-[var(--line)] space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 font-mono text-[11px] text-brand uppercase">
-              <span className="w-2 h-2 rounded-full bg-brand animate-ping" />
-              <span>COURSE 02 // DAILY UPDATED STREAM</span>
-            </div>
-            <h2 className="mt-1 text-[26px] sm:text-[34px] font-medium tracking-[-0.025em] text-text">
+      {/* —— 第二课程板块：《每日更新实操课》（持续连载，不断更新） —— */}
+      <section className="max-w-[1360px] mx-auto ploy-section-island p-6 sm:p-12 space-y-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-black/[0.08] pb-6">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D1F48C] text-[#273416] font-mono text-[11px] font-bold">
+              <span className="w-2 h-2 rounded-full bg-[#273416] animate-ping" />
+              COURSE 02 // DAILY UPDATED STREAM
+            </span>
+            <h2 className="ploy-section-title text-[28px] sm:text-[40px]">
               第二课程：《每日更新实操课》（持续连载）
             </h2>
-            <p className="mt-1 text-[14px] text-muted">
-              所有的每日新课、前沿 AI 视觉技法与配套提示词都汇总在此，通过公众号式后台每日更新。
+            <p className="text-[15px] text-[#212121]/70">
+              所有每天新更新的 AI 视觉实操、图生视频工作流、材质光影控制与随课风格码都汇集在此。
             </p>
           </div>
 
-          {/* Search & Tag Filter */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="搜索每日课程关键词..."
-                className="bg-raise border border-[var(--line-2)] rounded-full pl-9 pr-4 py-1.5 text-[12px] text-text placeholder:text-muted focus:outline-none focus:border-brand"
-              />
-            </div>
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#555555] absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="搜索每日更新课标题或关键词..."
+              className="bg-[#F4F4F4] border border-black/15 rounded-full pl-10 pr-5 py-2.5 text-[13px] text-[#212121] placeholder:text-[#555555] focus:outline-none focus:border-[#212121] w-full sm:w-72"
+            />
           </div>
         </div>
 
-        {/* Tag Pills */}
+        {/* Filter Tags */}
         <div className="flex flex-wrap items-center gap-2">
           {allDailyTags.map((tag) => (
             <button
               key={tag}
               type="button"
               onClick={() => setSelectedTag(tag)}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-mono border transition-colors ${
+              className={`px-4 py-2 rounded-full text-[13px] font-semibold transition-all ${
                 selectedTag === tag
-                  ? 'bg-brand text-ink border-brand font-medium'
-                  : 'bg-raise text-muted border-[var(--line)] hover:text-text'
+                  ? 'bg-[#212121] text-white shadow-sm'
+                  : 'bg-[#F4F4F4] text-[#212121]/70 hover:text-[#212121]'
               }`}
             >
               {tag}
@@ -206,7 +218,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
           ))}
         </div>
 
-        {/* Daily Courses Feed */}
+        {/* Daily Lessons List */}
         <div className="space-y-4">
           {filteredDailyCourses.map((lesson) => {
             const tier = TIER_LABELS[lesson.accessTier];
@@ -214,15 +226,15 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
               <article
                 key={lesson.id}
                 onClick={() => onSelectPost(lesson)}
-                className="surface-card rounded-[20px] p-6 sm:p-7 hover:border-brand transition-all cursor-pointer group"
+                className="bg-[#F4F4F4] hover:bg-white rounded-[20px] p-6 sm:p-7 border border-black/[0.08] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(20,22,28,0.12)] cursor-pointer group"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                   <div className="space-y-3 max-w-3xl">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="px-2.5 py-0.5 rounded bg-ink border border-[var(--line-2)] font-mono text-[11px] text-brand">
+                      <span className="px-3 py-0.5 rounded-full bg-white border border-black/10 font-mono text-[11px] font-bold text-[#212121]">
                         {lesson.issueNumber}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted">
+                      <span className="inline-flex items-center gap-1 font-mono text-[12px] text-[#555555]">
                         <Calendar className="w-3.5 h-3.5" />
                         {lesson.date}
                       </span>
@@ -233,32 +245,32 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                       </span>
                     </div>
 
-                    <h3 className="text-[20px] sm:text-[23px] font-medium text-text group-hover:text-brand transition-colors">
+                    <h3 className="text-[20px] sm:text-[24px] font-bold tracking-[-0.025em] text-[#212121]">
                       {lesson.title}
                     </h3>
 
-                    <p className="text-[14px] text-muted leading-relaxed">
+                    <p className="text-[14.5px] text-[#555555] leading-relaxed">
                       {lesson.subtitle}
                     </p>
 
                     {lesson.styleRefCode && (
                       <div className="pt-1 flex flex-wrap items-center gap-3">
-                        <span className="font-mono text-[11px] text-steel bg-ink px-3 py-1 rounded-lg border border-[var(--line)]">
+                        <span className="font-mono text-[11.5px] font-semibold text-[#0A0D27] bg-[#C3DBFF]/60 px-3 py-1 rounded-full">
                           随课风格码: {lesson.styleRefCode}
                         </span>
                         <button
                           type="button"
                           onClick={(e) => handleCopy(lesson.styleRefCode!, e)}
-                          className="text-[11px] font-mono text-brand hover:underline inline-flex items-center gap-1"
+                          className="text-[12px] font-mono font-bold text-[#212121] hover:underline inline-flex items-center gap-1"
                         >
                           {copiedCode === lesson.styleRefCode ? (
                             <>
-                              <Check className="w-3 h-3" />
+                              <Check className="w-3.5 h-3.5 text-[#7CB518]" />
                               <span>已复制</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3 h-3" />
+                              <Copy className="w-3.5 h-3.5" />
                               <span>复制风格码</span>
                             </>
                           )}
@@ -267,11 +279,11 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                     )}
                   </div>
 
-                  <div className="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0 border-[var(--line)]">
-                    <span className="font-mono text-[11px] text-muted">
+                  <div className="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0 border-black/[0.08]">
+                    <span className="font-mono text-[12px] text-[#555555]">
                       约 {lesson.readMinutes} 分钟实操
                     </span>
-                    <span className="btn-brand px-5 py-2.5 text-[12px]">
+                    <span className="ploy-btn-primary !py-2.5 !px-5 !text-[13px]">
                       <PlayCircle className="w-4 h-4" />
                       <span>阅读课程图文</span>
                     </span>

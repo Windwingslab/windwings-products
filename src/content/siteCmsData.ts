@@ -685,18 +685,18 @@ export function resetCmsDatabase(): SiteCmsDatabase {
 export const TIER_LABELS: Record<AccessTier, { label: string; colorClass: string }> = {
   free: {
     label: '免费公开钩子',
-    colorClass: 'bg-steel/15 text-steel border-steel/40',
+    colorClass: 'bg-[#D1F48C] text-[#273416] border-[#7CB518]/30 font-semibold',
   },
   tier199: {
     label: '¥199 会员解锁',
-    colorClass: 'bg-brand/15 text-brand border-brand/40',
+    colorClass: 'bg-[#C3DBFF] text-[#0A0D27] border-[#5B8DEF]/30 font-semibold',
   },
   tier998: {
     label: '¥998/年 全课通',
-    colorClass: 'bg-brand text-ink font-medium border-brand',
+    colorClass: 'bg-[#FFB8FC] text-[#9A0103] border-[#9A0103]/20 font-semibold',
   },
   tier3999: {
-    label: '¥3999/年 一人公司专享',
-    colorClass: 'bg-deep text-brand border-brand/60',
+    label: '¥3999/年 合伙人专享',
+    colorClass: 'bg-[#FFFA64] text-[#441F16] border-[#441F16]/25 font-semibold',
   },
 };

@@ -335,18 +335,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   };
 
   return (
-    <div className="shell-container pt-8 pb-20 space-y-6">
+    <div className="shell-container pt-[116px] sm:pt-[132px] pb-20 space-y-6">
       {/* Top Studio Header */}
-      <div className="surface-card-featured rounded-[20px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] text-brand uppercase">
+      <div className="ploy-section-island p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFFA64] text-[#212121] font-mono text-[11px] font-bold uppercase">
             <Sparkles className="w-3.5 h-3.5" />
             <span>WECHAT-STYLE CMS STUDIO // 个人风人院 · 公众号式图文管理后台</span>
           </div>
-          <h1 className="text-[22px] sm:text-[26px] font-medium text-text">
+          <h1 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.03em] text-[#212121]">
             每日选题灵感 · 每日更新课 · 觉醒课 · 会员配置
           </h1>
-          <p className="text-[12.5px] text-muted">
+          <p className="text-[13.5px] text-[#555555]">
             像发公众号一样简单：左侧选栏目、中间写图文传配图、右侧一键预览并同步至线上官网。
           </p>
         </div>
