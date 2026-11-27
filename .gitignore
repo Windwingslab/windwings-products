@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+本地直接预览-风人院个人站.html
+tsconfig.tsbuildinfo

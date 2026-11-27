@@ -1,0 +1,115 @@
+{
+  "source": "Notion 产品中心 collection://258c5dc0-2fac-8094-b638-000b69157492",
+  "exportedAt": "2026-10-30",
+  "currency": "CNY",
+  "products": [
+    {
+      "id": "fengrenyuan-community",
+      "slug": "fengrenyuan-community",
+      "name": "风人院社群",
+      "type": "社群",
+      "price": {
+        "list": "199",
+        "actual": "184"
+      },
+      "summary": "TODO",
+      "link": "TODO",
+      "status": "TODO",
+      "launchDate": "2025-08-27",
+      "image": "TODO",
+      "notionUrl": "https://app.notion.com/p/258c5dc02fac8023ae87da9bcf2d4902",
+      "listed": true,
+      "featured": true
+    },
+    {
+      "id": "designer-ai-solo-company",
+      "slug": "designer-ai-solo-company",
+      "name": "设计师变现-打造设计师一人ai公司",
+      "type": "课程",
+      "price": {
+        "list": "3999",
+        "actual": "3999"
+      },
+      "summary": "TODO",
+      "link": "TODO",
+      "status": "TODO",
+      "launchDate": "TODO",
+      "image": "TODO",
+      "notionUrl": "https://app.notion.com/p/259c5dc02fac801dba78eb074c899f6c",
+      "listed": true,
+      "featured": false
+    },
+    {
+      "id": "texture-master-pack",
+      "slug": "texture-master-pack",
+      "name": "纹理大师套装",
+      "type": "虚拟资料",
+      "price": {
+        "list": "39.9",
+        "actual": "39.9"
+      },
+      "summary": "TODO",
+      "link": "TODO",
+      "status": "TODO",
+      "launchDate": "TODO",
+      "image": "TODO",
+      "notionUrl": "https://app.notion.com/p/259c5dc02fac804e92c8e94ed18447e4",
+      "listed": false,
+      "featured": false
+    },
+    {
+      "id": "mindset-awakening",
+      "slug": "mindset-awakening",
+      "name": "思维觉醒课",
+      "type": "课程",
+      "price": {
+        "list": "698",
+        "actual": "399"
+      },
+      "summary": "TODO",
+      "link": "TODO",
+      "status": "TODO",
+      "launchDate": "TODO",
+      "image": "TODO",
+      "notionUrl": "https://app.notion.com/p/259c5dc02fac80f3a4eaef328e4d21d4",
+      "listed": true,
+      "featured": false
+    },
+    {
+      "id": "creative-graphics",
+      "slug": "creative-graphics",
+      "name": "创意图形课",
+      "type": "课程",
+      "price": {
+        "list": "199",
+        "actual": "169"
+      },
+      "summary": "TODO",
+      "link": "TODO",
+      "status": "TODO",
+      "launchDate": "2025-08-27",
+      "image": "TODO",
+      "notionUrl": "https://app.notion.com/p/25cc5dc02fac809684afe76670664f73",
+      "listed": false,
+      "featured": false
+    },
+    {
+      "id": "ai-advanced-image",
+      "slug": "ai-advanced-image",
+      "name": "AI高级图像课",
+      "type": "课程",
+      "price": {
+        "list": "698",
+        "actual": "399"
+      },
+      "summary": "TODO",
+      "link": "TODO",
+      "status": "TODO",
+      "launchDate": "TODO",
+      "image": "TODO",
+      "notionUrl": "https://app.notion.com/p/28ec5dc02fac80bbbd9cf24c54feb82d",
+      "listed": true,
+      "featured": false
+    }
+  ]
+}
