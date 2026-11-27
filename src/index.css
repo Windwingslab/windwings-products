@@ -14,11 +14,11 @@
 :root {
   --ploy-background-primary: #f4f4f4;
   --ploy-background-secondary: #ffffff;
-  --ploy-text-primary: #212121;
-  --ploy-text-secondary: #555555;
-  --ploy-text-faded: rgba(33, 33, 33, 0.16);
-  --ploy-border-primary: #e3e3e3;
-  --ploy-border-subtle: rgba(33, 33, 33, 0.08);
+  --ploy-text-primary: #18181b;
+  --ploy-text-secondary: #64646b;
+  --ploy-text-faded: rgba(24, 24, 27, 0.16);
+  --ploy-border-primary: #e4e4e7;
+  --ploy-border-subtle: rgba(24, 24, 27, 0.08);
   --ploy-brand-pink: #ffb8fc;
   --ploy-brand-blue: #c3dbff;
   --ploy-brand-blue-light: #e7f1ff;
@@ -33,13 +33,14 @@
   --ploy-data-blue: #5b8def;
   --ploy-data-green: #7cb518;
 
-  --line: rgba(33, 33, 33, 0.08);
-  --line-2: rgba(33, 33, 33, 0.16);
-  --font-heading: 'FK Screamer', 'Geist', 'PingFang SC', 'HarmonyOS Sans SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --font-sans: 'Geist', 'PingFang SC', 'HarmonyOS Sans SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --line: rgba(24, 24, 27, 0.08);
+  --line-2: rgba(24, 24, 27, 0.16);
+  --font-heading: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
+    'HarmonyOS Sans SC', 'Hiragino Sans GB', sans-serif;
+  --font-display-en: 'FK Screamer', 'Plus Jakarta Sans', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
+    'HarmonyOS Sans SC', 'Hiragino Sans GB', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
@@ -53,8 +54,10 @@ html {
   color: var(--ploy-text-primary);
   background: var(--ploy-background-primary);
   letter-spacing: -0.015em;
+  font-feature-settings: 'palt' 1, 'kern' 1;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
 }
 
@@ -72,7 +75,7 @@ body {
 
 /* —— Ploy Layout & Containers —— */
 .shell-container {
-  width: min(1240px, 100%);
+  width: min(1280px, 100%);
   margin: 0 auto;
   padding-left: 24px;
   padding-right: 24px;
@@ -80,24 +83,34 @@ body {
 
 .ploy-section-island {
   background: var(--ploy-background-secondary);
-  border-radius: 20px;
+  border-radius: 24px;
   border: 1px solid var(--ploy-border-subtle);
+  box-shadow: 0 4px 20px -8px rgba(20, 22, 28, 0.04);
 }
 
-/* —— Ploy Display Typography —— */
+/* —— Optical CJK + Latin Display Typography (Strict Single/Double Line Control) —— */
 .ploy-display-hero {
   font-family: var(--font-heading);
-  font-weight: 800;
-  line-height: 0.96;
-  letter-spacing: -0.04em;
+  font-weight: 900;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
   color: var(--ploy-text-primary);
+  font-feature-settings: 'palt' 1;
 }
 
 .ploy-section-title {
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
   color: var(--ploy-text-primary);
+  font-feature-settings: 'palt' 1;
+}
+
+.font-screamer {
+  font-family: var(--font-display-en);
+  letter-spacing: 0.01em;
+  line-height: 0.9;
 }
 
 /* —— Ploy Signature Buttons (Spring Scale Cubic-Bezier) —— */
@@ -107,20 +120,21 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 13px 24px;
+  padding: 13px 26px;
   border-radius: 999px;
-  background: #212121;
+  background: #18181b;
   color: #ffffff;
-  font-weight: 600;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 14.5px;
   line-height: 1;
-  transition: transform 0.65s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 0.35s ease, background-color 0.25s ease;
+  white-space: nowrap;
+  transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.3s ease, background-color 0.25s ease;
 }
 
 .ploy-btn-primary:hover {
-  transform: scale(1.045);
-  box-shadow: 0 12px 26px -10px rgba(33, 33, 33, 0.35);
+  transform: scale(1.045) translateY(-1px);
+  box-shadow: 0 14px 28px -10px rgba(24, 24, 27, 0.38);
 }
 
 .ploy-btn-primary:active {
@@ -136,50 +150,74 @@ body {
   padding: 13px 24px;
   border-radius: 999px;
   background: #ffffff;
-  color: #212121;
-  border: 1px solid rgba(33, 33, 33, 0.16);
-  font-weight: 600;
-  font-size: 15px;
+  color: #18181b;
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  font-weight: 700;
+  font-size: 14.5px;
   line-height: 1;
-  box-shadow: 0 4px 14px -6px rgba(20, 22, 28, 0.1);
-  transition: transform 0.65s cubic-bezier(0.32, 0.72, 0, 1),
+  white-space: nowrap;
+  box-shadow: 0 4px 14px -6px rgba(20, 22, 28, 0.08);
+  transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1),
     border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .ploy-btn-secondary:hover {
-  transform: scale(1.04);
-  border-color: rgba(33, 33, 33, 0.4);
-  box-shadow: 0 10px 24px -10px rgba(20, 22, 28, 0.18);
+  transform: scale(1.04) translateY(-1px);
+  border-color: rgba(24, 24, 27, 0.45);
+  box-shadow: 0 12px 24px -10px rgba(20, 22, 28, 0.16);
 }
 
-/* —— Ploy Benefit Card Hover —— */
-.ploy-benefit-card {
-  background: var(--ploy-background-primary);
-  border: 1px solid rgba(33, 33, 33, 0.1);
-  border-radius: 16px;
-  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 0.25s ease, background-color 0.25s ease;
-}
-
-.ploy-benefit-card:hover {
-  transform: translateY(-3px);
+/* —— Visual-First Card with Zoom Image & Spotlight Hover —— */
+.ploy-visual-card {
   background: #ffffff;
-  box-shadow: 0 14px 32px -12px rgba(20, 20, 20, 0.12);
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  border-radius: 22px;
+  overflow: hidden;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
 }
 
-/* —— Ploy White Card —— */
-.ploy-white-card {
-  background: #ffffff;
-  border: 1px solid rgba(33, 33, 33, 0.09);
-  border-radius: 18px;
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 0.28s ease, border-color 0.25s ease;
+.ploy-visual-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(24, 24, 27, 0.22);
+  box-shadow: 0 24px 48px -18px rgba(20, 22, 28, 0.16);
 }
 
-.ploy-white-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(33, 33, 33, 0.22);
-  box-shadow: 0 16px 36px -14px rgba(20, 22, 28, 0.14);
+.ploy-visual-card .card-img-zoom {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ploy-visual-card:hover .card-img-zoom {
+  transform: scale(1.065);
+}
+
+.ploy-visual-card .card-arrow-badge {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s ease;
+}
+
+.ploy-visual-card:hover .card-arrow-badge {
+  transform: rotate(45deg) scale(1.08);
+  background-color: #fffa64;
+  color: #18181b;
+}
+
+/* —— Scroll Reveal Stagger Animation —— */
+@keyframes revealGlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.reveal-on-scroll {
+  animation: revealGlideUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* —— 1. Ploy Inline Balloon Pop & Breathe Animation —— */
@@ -200,36 +238,41 @@ body {
     transform: translateY(0) rotate(-6deg);
   }
   50% {
-    transform: translateY(-7px) rotate(-2deg);
+    transform: translateY(-8px) rotate(2deg);
   }
 }
 
 .ploy-balloon-pop {
   animation: inline-balloon-pop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s
       both,
-    lpVisualBreathe 4.5s ease-in-out 1s infinite;
+    lpVisualBreathe 4.2s ease-in-out 1s infinite;
 }
 
 /* —— 2. Ploy Hero Intro Stagger Animation —— */
 @keyframes homeHeroIntroIn {
   0% {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(18px);
+    filter: blur(4px);
   }
   100% {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
   }
 }
 
 .ploy-hero-enter-1 {
-  animation: homeHeroIntroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  animation: homeHeroIntroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 .ploy-hero-enter-2 {
-  animation: homeHeroIntroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  animation: homeHeroIntroIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 .ploy-hero-enter-3 {
-  animation: homeHeroIntroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+  animation: homeHeroIntroIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+.ploy-hero-enter-4 {
+  animation: homeHeroIntroIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both;
 }
 
 /* —— 3. Ploy Infinite Horizontal Marquee —— */
@@ -262,7 +305,7 @@ body {
 .ploy-marquee-track {
   display: flex;
   width: max-content;
-  animation: ploy-marquee-scroll 34s linear infinite;
+  animation: ploy-marquee-scroll 36s linear infinite;
 }
 
 .ploy-marquee-track:hover {
@@ -274,11 +317,11 @@ body {
   0%,
   5% {
     opacity: 0;
-    transform: translate(-48px, 44px) scale(1);
+    transform: translate(-52px, 42px) scale(1);
   }
   14% {
     opacity: 1;
-    transform: translate(-48px, 44px) scale(1);
+    transform: translate(-52px, 42px) scale(1);
   }
   30% {
     opacity: 1;
@@ -299,7 +342,7 @@ body {
   65%,
   100% {
     opacity: 0;
-    transform: translate(-48px, 44px) scale(1);
+    transform: translate(-52px, 42px) scale(1);
   }
 }
 
@@ -315,7 +358,7 @@ body {
   }
   35%,
   75% {
-    box-shadow: 0 0 0 2.5px #5b8def, 0 10px 25px -8px rgba(91, 141, 239, 0.35);
+    box-shadow: 0 0 0 3px #5b8def, 0 14px 30px -8px rgba(91, 141, 239, 0.35);
     transform: scale(1.015);
   }
   88%,
@@ -350,7 +393,7 @@ body {
 @keyframes mk-vis-row {
   0%,
   8% {
-    opacity: 0.35;
+    opacity: 0.4;
     transform: translateY(6px);
   }
   20%,
@@ -359,7 +402,7 @@ body {
     transform: translateY(0);
   }
   100% {
-    opacity: 0.35;
+    opacity: 0.4;
     transform: translateY(6px);
   }
 }
@@ -374,27 +417,20 @@ body {
   animation: mk-vis-row 6.4s ease 0.9s infinite;
 }
 
-/* —— 5. Scroll-Fill Headline Reveal Effect —— */
-.ploy-scrollfill-word {
-  transition: color 0.35s ease, background-color 0.35s ease;
-}
-
-/* Legacy class bridges for clean compatibility */
+/* Legacy utility compatibility */
 .btn-brand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border-radius: 999px;
-  background: #212121;
+  background: #18181b;
   color: #ffffff;
-  font-weight: 600;
-  transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 0.25s ease;
+  font-weight: 700;
+  transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .btn-brand:hover {
   transform: scale(1.04);
-  box-shadow: 0 10px 24px -8px rgba(33, 33, 33, 0.3);
 }
 .btn-outline {
   display: inline-flex;
@@ -403,41 +439,22 @@ body {
   gap: 8px;
   border-radius: 999px;
   background: #ffffff;
-  color: #212121;
-  border: 1px solid rgba(33, 33, 33, 0.16);
-  font-weight: 600;
-  transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 0.25s ease;
+  color: #18181b;
+  border: 1px solid rgba(24, 24, 27, 0.16);
+  font-weight: 700;
+  transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .btn-outline:hover {
   transform: scale(1.035);
-  border-color: #212121;
+  border-color: #18181b;
 }
-
 .surface-card {
   background: #ffffff;
-  border: 1px solid rgba(33, 33, 33, 0.09);
+  border: 1px solid rgba(24, 24, 27, 0.08);
 }
-
 .surface-card-featured {
   background: #ffffff;
-  border: 1.5px solid #212121;
-  box-shadow: 0 16px 38px -16px rgba(20, 22, 28, 0.14);
-}
-
-.cta-band {
-  background: var(--ploy-brand-yellow);
-  color: #212121;
-  border: 1px solid rgba(33, 33, 33, 0.1);
-}
-
-.eyebrow-mono {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #555555;
-  text-transform: uppercase;
+  border: 1.5px solid #18181b;
 }
 
 @media (prefers-reduced-motion: reduce) {

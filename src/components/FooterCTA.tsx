@@ -43,16 +43,16 @@ export const FooterCTA: React.FC = () => {
             />
           </div>
 
-          {/* Scroll-Fill Giant Display Headline */}
+          {/* Scroll-Fill Giant Display Headline (Strictly Single/Two-Line Balanced) */}
           <h2
             ref={headingRef}
             style={{
-              backgroundImage: `linear-gradient(90deg, #212121 0%, #212121 ${fillProgress}%, rgba(33,33,33,0.22) ${fillProgress}%)`,
+              backgroundImage: `linear-gradient(90deg, #18181b 0%, #18181b ${fillProgress}%, rgba(24,24,27,0.22) ${fillProgress}%)`,
               WebkitBackgroundClip: 'text',
               backgroundClip: 'text',
               color: 'transparent',
             }}
-            className="ploy-display-hero text-[40px] sm:text-[68px] lg:text-[86px] max-w-4xl text-balance"
+            className="ploy-display-hero text-[32px] sm:text-[54px] lg:text-[66px] sm:whitespace-nowrap"
           >
             让你的审美体系，比你更努力地赚钱
           </h2>

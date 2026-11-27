@@ -7,6 +7,7 @@ import {
 import { MembershipSection } from '../components/MembershipSection';
 import {
   ArrowRight,
+  ArrowUpRight,
   Copy,
   Check,
   PlayCircle,
@@ -14,9 +15,9 @@ import {
   ChevronDown,
   BookOpen,
   Wrench,
-  Layers,
   Flame,
-  CheckCircle2,
+  Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 interface HomePageProps {
@@ -24,71 +25,116 @@ interface HomePageProps {
   onSelectPost: (post: ArticlePost) => void;
 }
 
+const HERO_GALLERY_ITEMS = [
+  {
+    id: 'stage-en',
+    badge: '演唱会级现场视觉',
+    title: 'EN 大型开场影像 · 暗调粒子图腾',
+    metric: '商业交付溢价 ¥30,000+',
+    sref: '--sref 3910482910 --stylize 400',
+    image: './visuals/en-cover.jpg',
+    pillColor: 'bg-[#FFFA64] text-[#441F16]',
+  },
+  {
+    id: 'stage-xuliang',
+    badge: '巡演主视觉 & VJ',
+    title: '徐良《友情出演》舞台大屏视觉',
+    metric: 'AE-BeatSync 音画同步',
+    sref: '--sref 7738291045 --ar 21:9',
+    image: './visuals/xuliang-live.jpg',
+    pillColor: 'bg-[#FFB8FC] text-[#9A0103]',
+  },
+  {
+    id: 'luxury-glass',
+    badge: '高客单品牌电商',
+    title: '高奢琉璃焦散折射 · 静物主视觉',
+    metric: '单套海报溢价 +300%',
+    sref: '--sref 1094827561 --stylize 350',
+    image:
+      'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/a49eb3e1-demo-fluted-glass-challenger.webp',
+    pillColor: 'bg-[#C3DBFF] text-[#0A0D27]',
+  },
+  {
+    id: 'motion-3d',
+    badge: '3D 空间动态阵列',
+    title: 'AE 环形阵列 × 金属光影材质包',
+    metric: '15 分钟自动化产线',
+    sref: '--sref 5920184729 --v 6.1',
+    image:
+      'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/ai-demo-tessoro-spotify-discs-261027021139.webp',
+    pillColor: 'bg-[#D1F48C] text-[#273416]',
+  },
+];
+
 const GROWTH_LOOP_STEPS = [
   {
     num: '01',
-    title: '第一周 · 审美觉醒与高溢价定位',
-    desc: '通过《设计思维觉醒课》打破低价接单美工认知，掌握赛事/演唱会级 70/20/5/5 审美控场体系与黄金圈高客单定位。',
+    title: '第一周 · 审美觉醒与高价定位',
+    shortLabel: '审美觉醒定高价',
+    desc: '掌握赛事与演唱会级 70/20/5/5 审美控场体系，把普通执行升级为高客单方案。',
     tag: '《设计思维觉醒课》',
     color: 'bg-[#FFB8FC]',
-    mockTitle: '个人商业定位白皮书 · 溢价诊断',
-    mockMetric: '客单价目标提升 300%',
-    mockDetail: '从「按张报价 300 元」切换为「品牌 AI 视觉系统包 ¥9,800」',
+    image: './visuals/en-cover.jpg',
+    mockMetric: '客单价提升 300%',
   },
   {
     num: '02',
-    title: '第二周 · 工具插件与素材资产提效',
-    desc: '用 PromptAtlas 管理专属视觉 DNA，用 AE-BeatSync 自动卡点，叠加《纹理大师套装》与实测 --sref 风格码，15 分钟产出大片。',
-    tag: '自研工具 + 素材资产',
+    title: '第二周 · 工具插件与素材提效',
+    shortLabel: '自研工具提效 10x',
+    desc: '用 PromptAtlas 管风格码，用 AE-BeatSync 自动卡点，15 分钟产出大片。',
+    tag: '自研工具 + 纹理包',
     color: 'bg-[#C3DBFF]',
-    mockTitle: 'PromptAtlas × AE-BeatSync 自动化流水线',
-    mockMetric: '单次交付耗时缩短 75%',
-    mockDetail: '50 张跨场景角色一致性商业视觉 + 自动音画同步短片',
+    image:
+      'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/ai-demo-tessoro-spotify-bars-261027021139.webp',
+    mockMetric: '耗时缩短 75%',
   },
   {
     num: '03',
-    title: '第三周 · 每日热点选题钩子拿精准流量',
-    desc: '每天直接来风人院复用「今日热门选题灵感」与 TopicAgent 倒三角选题库，搭配高审美封面吸引高预算甲方主动私信。',
-    tag: '每日灵感 × 每日课钩子',
+    title: '第三周 · 每日热点选题拿流量',
+    shortLabel: '每日选题拿流量',
+    desc: '每天直接复用「今日热门选题灵感」与高审美风格码，吸引高预算甲方私信。',
+    tag: '每日灵感 × 每日课',
     color: 'bg-[#D1F48C]',
-    mockTitle: '今日热门选题灵感 #11.28 · 倒三角漏斗',
-    mockMetric: '封面点击率提升 2.4x',
-    mockDetail: '流量型破圈 → 信任型秀系统 → 成交型收高客单询盘',
+    image: './visuals/xuliang-live.jpg',
+    mockMetric: '点击率提升 2.4x',
   },
   {
     num: '04',
-    title: '第四周 · 一人公司私域成交与产品分销复利',
-    desc: '在 3999/年高阶社群由风哥每日陪伴打卡监督、参与内部直播复盘、对接项目合作，并享有风哥全部新品的第一体系分销权。',
+    title: '第四周 · 一人公司陪跑与分销',
+    shortLabel: '私域成交与分销',
+    desc: '风哥每日陪伴打卡监督、内部直播交流、项目合作派单，共享新品官方分销权。',
     tag: '3999/年 合伙人闭环',
     color: 'bg-[#FFFA64]',
-    mockTitle: '一人公司商业复利看板 · 打卡 & 分销',
-    mockMetric: '卖时间 → 卖系统资产',
-    mockDetail: '高客单商业交付 + 虚拟资产售卖 + 风人院新品官方分销权',
+    image:
+      'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/ai-demo-tessoro-uber-hero-261027021936.webp',
+    mockMetric: '卖时间 → 卖资产',
   },
 ];
 
 const FAQ_ITEMS = [
   {
     q: '「个人风人院」主要帮我解决什么核心问题？',
-    a: '一句话：用 AI 提升审美做高价、做溢价，做成你的一人公司。我们不只教你写几个提示词，而是把底层《设计思维觉醒课》、紧跟前沿的《每日更新实操课》、自研 AI/AE 工具插件、商业纹理风格码资产，以及每天更新的「热门选题灵感」整合成一套能直接拿去赚钱的商业系统。',
+    a: '核心解决一件事：用 AI 提升审美做高价、做溢价，做成你的一人公司。我们将《设计思维觉醒课》、《每日更新实操课》、自研 AI/AE 工具插件、商业纹理风格码资产与「每日热门选题灵感」整合为一套可直接变现的商业系统。',
   },
   {
     q: '《设计思维觉醒课》和《每日更新课》有什么区别？',
-    a: '《设计思维觉醒课》是构建高客单价审美护城河与商业报价逻辑的核心体系课（解决“凭什么卖得贵”）；《每日更新实操课》则是不断连载的前沿工作流与技法专栏（解决“今天最新最火的视觉效果怎么做”）。两者在独立课程专区页完整呈现。',
+    a: '《设计思维觉醒课》是构建高客单价审美护城河与商业报价逻辑的核心体系课（解决“凭什么卖得贵”）；《每日更新实操课》则是不断连载的前沿工作流专栏（解决“最新最火的视觉效果怎么做”）。',
   },
   {
     q: '199 元、998 元/年、3999 元/年 三档会员怎么选？',
-    a: '• 199 元会员：适合入门体验，直接解锁 3 个核心基础工具（PromptAtlas / TopicAgent / AE-BeatSync），并享受每日社群热点选题资讯、每日高审美提示词与风格码推送及部分课程权限。\n• 998 元/年（最受欢迎）：全栈订阅制，包含高级 AI 课程、《设计思维觉醒课》以及风人院所有课程（含全年不断更新的每日课）权限全部打开。\n• 3999 元/年：一人公司高阶合伙人，含专属高级社群项目合作机会、风哥每天专属陪你打卡成长与监督+定期内部直播、解锁全站所有功能，并享有风哥所有新产品的第一体系体验、使用权及分销权。',
+    a: '• 199 元会员：解锁 3 款基础工具（PromptAtlas / TopicAgent / AE-BeatSync）+ 每日社群热点选题与高审美风格码推送 + 部分课程权限。\n• 998 元/年（最受欢迎）：全栈订阅制，包含高级 AI 课程、《设计思维觉醒课》以及风人院所有课程（含全年每日更新课）权限全部打开。\n• 3999 元/年：一人公司高阶合伙人，含专属高级社群项目合作机会、风哥每天专属陪你打卡监督+定期内部直播、解锁全站所有功能，并享有所有新产品的第一体系体验、使用权及分销权。',
   },
   {
-    q: '每天更新的「热门选题灵感」和「每日课程」从哪里发布和管理？',
-    a: '网站内置了像微信公众号后台一样的图文管理系统（点击顶栏右上角「公众号后台」即可进入）。支持左侧切换栏目、中间可视化排版与上传本地配图、一键插入提示词复制卡，右侧实时预览并一键发布同步到全网。',
+    q: '每天更新的「热门选题灵感」和「每日课程」从哪里发布？',
+    a: '点击顶栏右上角「公众号后台」即可进入内置的公众号式图文管理系统，支持上传本地封面与配图、插入一键复制风格码卡，并一键同步至全网。',
   },
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
+  const [activeHeroSlide, setActiveHeroSlide] = useState<number>(0);
   const [activeToolkitTab, setActiveToolkitTab] = useState<number>(0);
   const [activeLoopStep, setActiveLoopStep] = useState<number>(0);
+  const [sliderPos, setSliderPos] = useState<number>(54);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -100,7 +146,6 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
   );
   const dailyTopicPosts = cms.posts.filter((p) => p.category === 'daily_topic');
 
-  // Auto-advance the 4-step Growth Loop every 4.5s just like Ploy.ai
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveLoopStep((prev) => (prev + 1) % GROWTH_LOOP_STEPS.length);
@@ -115,49 +160,47 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
-  const marqueeItems = [
-    '10年一线商业视觉导演',
-    'DOTA2 TI 国际邀请赛主视觉',
-    'CS:GO Major 赛事主视觉',
-    'CCTV6 电影频道栏目包装',
-    'PromptAtlas 提示词中枢',
-    'TopicAgent 爆款选题验证',
-    'AE-BeatSync 智能节拍插件',
-    'DeepDive 视觉深度拆解台',
-    'HUD Studio 科技界面生成',
-    '大型演唱会与舞台现场视觉',
-  ];
+  const currentHeroArt = HERO_GALLERY_ITEMS[activeHeroSlide];
 
   return (
-    <div className="space-y-8 sm:space-y-12 pb-10">
-      {/* —— 1. PLOY-STYLE HERO SECTION (Giant Display Title + Inline 3D Popping Balloon) —— */}
-      <section className="relative pt-[130px] sm:pt-[156px] pb-10 sm:pb-14 px-4 sm:px-6">
-        <div className="max-w-5xl mx-auto flex flex-col items-center text-center gap-6 sm:gap-7">
-          <div className="ploy-hero-enter-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-black/[0.08] shadow-sm text-[13px] font-semibold text-[#212121]">
+    <div className="space-y-12 sm:space-y-16 pb-10">
+      {/* —— 1. HERO SECTION: 严格锁死两行对称标题 + 交互式高清视觉 Bento 舞台 —— */}
+      <section className="relative pt-[118px] sm:pt-[142px] pb-4 px-4 sm:px-6">
+        <div className="max-w-[1240px] mx-auto flex flex-col items-center text-center gap-6">
+          {/* Top Status Pill */}
+          <div className="ploy-hero-enter-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-black/[0.08] shadow-sm text-[13px] font-bold text-[#18181b]">
             <span className="w-2 h-2 rounded-full bg-[#7CB518] animate-ping" />
-            <span>个人风人院 · 每日热点选题 + 每日更新课 + 自研工具直达</span>
+            <span>个人风人院 · 课程 × 工具 × 素材 × 每日选题灵感</span>
           </div>
 
-          <h1 className="ploy-hero-enter-2 ploy-display-hero text-[44px] sm:text-[74px] lg:text-[98px] max-w-[1040px] text-balance">
-            用 AI 提升审美做高价、做溢价，做成你的{' '}
-            <span className="inline-block relative align-middle w-[54px] h-[54px] sm:w-[88px] sm:h-[88px] lg:w-[108px] lg:h-[108px] mx-1">
-              <img
-                src="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/f7d53b84-pink-balloon-poster.webp"
-                alt="3D Balloon"
-                className="w-full h-full object-contain ploy-balloon-pop"
-              />
-            </span>{' '}
-            一人公司
+          {/* Strictly Locked 2-Line Hero Title (Never breaks into 3 jagged lines!) */}
+          <h1 className="ploy-hero-enter-2 ploy-display-hero text-[30px] sm:text-[50px] lg:text-[64px] tracking-[-0.035em] leading-[1.16]">
+            <span className="block sm:whitespace-nowrap">
+              用 AI 提升审美，做高价与溢价
+            </span>
+            <span className="block sm:whitespace-nowrap mt-1">
+              把你的手艺
+              <span className="inline-block relative align-middle w-[44px] h-[44px] sm:w-[68px] sm:h-[68px] lg:w-[78px] lg:h-[78px] mx-1.5 -mt-2">
+                <img
+                  src="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/f7d53b84-pink-balloon-poster.webp"
+                  alt="3D Balloon"
+                  className="w-full h-full object-contain ploy-balloon-pop"
+                />
+              </span>
+              做成一人公司
+            </span>
           </h1>
 
-          <p className="ploy-hero-enter-3 text-[16px] sm:text-[19px] leading-[1.55] text-[#212121]/72 max-w-[680px]">
-            {cms.hero.subtitle}
+          {/* Single crisp subtitle */}
+          <p className="ploy-hero-enter-3 text-[15px] sm:text-[17.5px] text-[#18181b]/70 max-w-[640px] leading-[1.6]">
+            集结《设计思维觉醒课》、每日连载实操课、自研 AI/AE 效率插件与今日热门选题灵感。
           </p>
 
-          <div className="ploy-hero-enter-3 pt-1 flex flex-wrap items-center justify-center gap-3.5">
+          {/* Dual Pill CTAs */}
+          <div className="ploy-hero-enter-3 flex flex-wrap items-center justify-center gap-3.5">
             <a
               href="#/solo-company"
-              className="ploy-btn-primary !px-8 !py-4 !text-[16px]"
+              className="ploy-btn-primary !px-8 !py-4 !text-[15px]"
             >
               <span>立即开启一人公司</span>
               <span className="text-[#FFFA64] font-mono text-[13px]">
@@ -167,156 +210,253 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
             </a>
             <a
               href="#/courses"
-              className="ploy-btn-secondary !px-7 !py-4 !text-[16px]"
+              className="ploy-btn-secondary !px-7 !py-4 !text-[15px]"
             >
               <span>进入独立课程专页</span>
             </a>
           </div>
+
+          {/* —— HERO INTERACTIVE VISUAL BENTO STAGE (大幅增加首屏高清视觉比重) —— */}
+          <div className="ploy-hero-enter-4 w-full mt-4 ploy-section-island p-3 sm:p-5 shadow-[0_24px_60px_-20px_rgba(20,22,28,0.14)] text-left">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              {/* Left 8 Cols: Active High-Res Visual Stage */}
+              <div className="lg:col-span-8 relative rounded-[18px] overflow-hidden bg-[#18181b] aspect-[16/9.5] group">
+                <img
+                  key={currentHeroArt.image}
+                  src={currentHeroArt.image}
+                  alt={currentHeroArt.title}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+
+                {/* Top Floating Badge */}
+                <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                  <span
+                    className={`px-3 py-1 rounded-full font-mono text-[11px] font-bold shadow-sm ${currentHeroArt.pillColor}`}
+                  >
+                    {currentHeroArt.badge}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white font-mono text-[11px] font-bold border border-white/15">
+                    {currentHeroArt.metric}
+                  </span>
+                </div>
+
+                {/* Bottom Visual Info & 1-Click Style Code Copy */}
+                <div className="absolute bottom-4 left-4 right-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-[11px] text-[#FFFA64] uppercase">
+                      WINDWINGS VISUAL SYSTEM // 实战样本
+                    </p>
+                    <h3 className="text-[20px] sm:text-[26px] font-bold text-white tracking-tight truncate">
+                      {currentHeroArt.title}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(currentHeroArt.sref)}
+                    className="px-4 py-2 rounded-full bg-white/95 hover:bg-[#FFFA64] text-[#18181b] font-mono text-[11.5px] font-bold inline-flex items-center gap-1.5 shadow-lg transition-transform hover:scale-105 shrink-0"
+                  >
+                    {copiedCode === currentHeroArt.sref ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#273416]" />
+                        <span>已复制风格码</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>复制 {currentHeroArt.sref}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Right 4 Cols: 4 Visual Switcher Thumbnails */}
+              <div className="lg:col-span-4 flex flex-col justify-between gap-2.5">
+                {HERO_GALLERY_ITEMS.map((item, idx) => {
+                  const active = activeHeroSlide === idx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onMouseEnter={() => setActiveHeroSlide(idx)}
+                      onClick={() => setActiveHeroSlide(idx)}
+                      className={`w-full p-2.5 rounded-2xl border text-left flex items-center gap-3.5 transition-all ${
+                        active
+                          ? 'bg-[#18181b] text-white border-[#18181b] shadow-md scale-[1.01]'
+                          : 'bg-[#F4F4F4] hover:bg-white text-[#18181b] border-black/[0.06]'
+                      }`}
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="w-16 h-14 rounded-xl object-cover shrink-0 border border-white/10"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`font-mono text-[10px] font-bold ${
+                              active ? 'text-[#FFFA64]' : 'text-[#64646b]'
+                            }`}
+                          >
+                            0{idx + 1} · {item.badge}
+                          </span>
+                        </div>
+                        <div className="text-[14px] font-bold truncate mt-0.5">
+                          {item.title}
+                        </div>
+                        <div
+                          className={`font-mono text-[10.5px] truncate mt-0.5 ${
+                            active ? 'text-white/70' : 'text-[#64646b]'
+                          }`}
+                        >
+                          {item.sref}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* —— 2. PLOY-STYLE INFINITE LOGO & CREDENTIAL MARQUEE —— */}
-      <section className="py-6 flex flex-col items-center gap-5 overflow-hidden">
-        <p className="text-[13px] font-semibold uppercase tracking-wider text-[#212121]/50">
-          十年商业视觉沉淀 × 自研 AI 工具与一人公司方法论生态
-        </p>
-        <div className="w-full max-w-[1360px] overflow-hidden ploy-marquee-mask">
-          <div className="ploy-marquee-track gap-4">
-            {[...marqueeItems, ...marqueeItems].map((item, idx) => (
-              <div
-                key={idx}
-                className="px-5 py-2.5 rounded-full bg-white border border-black/[0.07] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] text-[14px] font-semibold text-[#212121]/80 whitespace-nowrap flex items-center gap-2"
+      {/* —— 2. 四大核心板块视觉卡片矩阵 (Visual-First 4 Pillars: 课程 / 工具 / 素材 / 每日灵感钩子) —— */}
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1240px] mx-auto space-y-8">
+          {/* Strictly Single-Line Section Heading */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="inline-block px-3 py-1 rounded-full bg-white border border-black/10 font-mono text-[11px] font-bold text-[#18181b]">
+                FOUR CORE PILLARS · 四大核心板块
+              </span>
+              <h2 className="ploy-section-title text-[28px] sm:text-[40px] sm:whitespace-nowrap">
+                从审美觉醒到一人公司变现
+              </h2>
+            </div>
+            <p className="text-[14.5px] text-[#64646b] max-w-md">
+              下滑探索课程、自研工具、高审美素材资产与每日热点选题钩子。
+            </p>
+          </div>
+
+          {/* 4 Visual-Rich Pillar Cards (70% Image, 1-line title, 1-line subtitle) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                num: '01',
+                tag: '课程体系',
+                pill: 'bg-[#FFB8FC] text-[#9A0103]',
+                balloon:
+                  'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/ab280c11-0666fd88-blue-balloon-poster.webp',
+                image: './visuals/en-cover.jpg',
+                title: '觉醒课 × 每日更新课',
+                desc: '底层高价审美系统 + 每日实操连载',
+                href: '#/courses',
+              },
+              {
+                num: '02',
+                tag: '产品工具',
+                pill: 'bg-[#C3DBFF] text-[#0A0D27]',
+                balloon:
+                  'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/fe5eac94-dda2ec24-green-balloon-poster.webp',
+                image:
+                  'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/f949a695-demo-tessoro-color-panels.webp',
+                title: '6 款自研 AI / AE 插件',
+                desc: '199 会员直接解锁 3 款核心基础工具',
+                href: '#/tools',
+              },
+              {
+                num: '03',
+                tag: '素材资产',
+                pill: 'bg-[#D1F48C] text-[#273416]',
+                balloon:
+                  'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/1e89e19c-d3abd16c-yellow-balloon-poster.webp',
+                image: './visuals/en-detail-2.jpg',
+                title: '纹理大师包 & 风格码库',
+                desc: '4K 商业材质肌理与实测 --sref 图鉴',
+                href: '#/tools',
+              },
+              {
+                num: '04',
+                tag: '基础钩子',
+                pill: 'bg-[#FFFA64] text-[#441F16]',
+                balloon:
+                  'https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/f7d53b84-pink-balloon-poster.webp',
+                image: './visuals/xuliang-live.jpg',
+                title: '每日热门选题 × 每日课',
+                desc: '每天领走一条爆款选题与高审美提示词',
+                href: '#/solo-company',
+              },
+            ].map((item) => (
+              <a
+                key={item.num}
+                href={item.href}
+                className="ploy-visual-card flex flex-col justify-between group"
               >
-                <span className="w-2 h-2 rounded-full bg-[#FFFA64] border border-black/20" />
-                <span>{item}</span>
-              </div>
+                {/* Top 16:10 Image Container */}
+                <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="w-full h-full object-cover card-img-zoom"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
+                  <span
+                    className={`absolute top-3.5 left-3.5 px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${item.pill}`}
+                  >
+                    {item.num} · {item.tag}
+                  </span>
+                  <img
+                    src={item.balloon}
+                    alt=""
+                    className="absolute bottom-2.5 right-3 w-11 h-11 object-contain drop-shadow-md transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-12"
+                  />
+                </div>
+
+                {/* Bottom Crisp 1-Line Title + 1-Line Subtitle */}
+                <div className="p-5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-[18px] font-bold text-[#18181b] truncate">
+                      {item.title}
+                    </h3>
+                    <p className="text-[13px] text-[#64646b] truncate mt-0.5">
+                      {item.desc}
+                    </p>
+                  </div>
+                  <span className="card-arrow-badge w-9 h-9 rounded-full bg-[#F4F4F4] flex items-center justify-center shrink-0 text-[#18181b]">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </a>
             ))}
           </div>
         </div>
       </section>
 
-      {/* —— 3. PLOY-STYLE 3-CARD BENEFITS GRID (3D Blue / Green / Yellow Balloons) —— */}
-      <section className="px-4 sm:px-6 py-10 flex justify-center">
-        <div className="w-full max-w-[1180px] flex flex-col gap-10">
-          <div className="flex flex-col items-center gap-3.5 text-center max-w-[720px] mx-auto">
-            <h2 className="ploy-section-title text-[34px] sm:text-[48px]">
-              从审美觉醒到商业变现，全链路跑通
+      {/* —— 3. 四合一胶囊交互工作台 (含可拖拽 A/B 视觉对比滑块 & 仿真光标动效) —— */}
+      <section className="px-4 sm:px-6 py-4">
+        <div className="max-w-[1240px] mx-auto flex flex-col items-center gap-7">
+          <div className="text-center space-y-2">
+            <h2 className="ploy-section-title text-[28px] sm:text-[42px] sm:whitespace-nowrap">
+              四大核心模块，一站式工作台
             </h2>
-            <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#212121]/72 max-w-[600px]">
-              下滑即可浏览风人院四大核心引擎：体系与日更课程、自研效率工具、高审美素材资产，以及每日灵感钩子。
+            <p className="text-[15.5px] text-[#64646b]">
+              切换下方胶囊，体验课程连载、工具自动触发、A/B 审美对比滑块与每日选题灵感。
             </p>
           </div>
 
-          <ul className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <li className="ploy-benefit-card p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-4">
-                <img
-                  src="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/ab280c11-0666fd88-blue-balloon-poster.webp"
-                  alt="课程体系"
-                  className="w-16 h-16 object-contain"
-                />
-                <div className="space-y-2">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#C3DBFF] text-[#0A0D27] font-mono text-[11px] font-bold">
-                    01 · 课程体系
-                  </span>
-                  <h3 className="text-[22px] font-bold tracking-[-0.03em] text-[#212121]">
-                    设计思维觉醒 × 每日更新课
-                  </h3>
-                  <p className="text-[14.5px] text-[#212121]/72 leading-relaxed">
-                    第一部分《设计思维觉醒课》打通高客单价审美与报价逻辑；第二部分《每日更新课》持续连载最新 AI 视觉工作流。
-                  </p>
-                </div>
-              </div>
-              <a
-                href="#/courses"
-                className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#212121] hover:gap-2.5 transition-all"
-              >
-                <span>进入独立课程专页</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            </li>
-
-            <li className="ploy-benefit-card p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-4">
-                <img
-                  src="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/fe5eac94-dda2ec24-green-balloon-poster.webp"
-                  alt="产品工具与素材"
-                  className="w-16 h-16 object-contain"
-                />
-                <div className="space-y-2">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#D1F48C] text-[#273416] font-mono text-[11px] font-bold">
-                    02 & 03 · 产品工具 + 素材资产
-                  </span>
-                  <h3 className="text-[22px] font-bold tracking-[-0.03em] text-[#212121]">
-                    自研工具插件 × 商业纹理风格码
-                  </h3>
-                  <p className="text-[14.5px] text-[#212121]/72 leading-relaxed">
-                    PromptAtlas、TopicAgent、AE-BeatSync 等自研工具一键直达；搭配《纹理大师套装》与高审美 --sref 风格码库。
-                  </p>
-                </div>
-              </div>
-              <a
-                href="#/tools"
-                className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#212121] hover:gap-2.5 transition-all"
-              >
-                <span>直达工具与素材中心</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            </li>
-
-            <li className="ploy-benefit-card p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-4">
-                <img
-                  src="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/1e89e19c-d3abd16c-yellow-balloon-poster.webp"
-                  alt="每日灵感与一人公司"
-                  className="w-16 h-16 object-contain"
-                />
-                <div className="space-y-2">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFFA64] text-[#441F16] font-mono text-[11px] font-bold">
-                    04 · 基础钩子 & 一人公司
-                  </span>
-                  <h3 className="text-[22px] font-bold tracking-[-0.03em] text-[#212121]">
-                    每日热门选题灵感 × 每日微课
-                  </h3>
-                  <p className="text-[14.5px] text-[#212121]/72 leading-relaxed">
-                    把每日热点选题推送、高审美提示词风格码和每日课程合并为一体，配合 199 / 998 / 3999 三档会员实现商业闭环。
-                  </p>
-                </div>
-              </div>
-              <a
-                href="#/solo-company"
-                className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#212121] hover:gap-2.5 transition-all"
-              >
-                <span>查看今日选题与会员方案</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* —— 4. PLOY-STYLE INTERACTIVE 4-TAB TOOLKIT WITH LIVE ANIMATED UI DEMOS —— */}
-      <section className="px-4 sm:px-6 py-10 flex justify-center">
-        <div className="max-w-[1180px] w-full flex flex-col items-center gap-8">
-          <div className="flex flex-col items-center gap-3.5 text-center max-w-[760px] mx-auto">
-            <h2 className="ploy-section-title text-[34px] sm:text-[48px]">
-              课程、工具、素材、每日灵感，一站式工作台
-            </h2>
-            <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#212121]/72">
-              点击下方胶囊标签，预览风人院四大核心模块的实时交互动效与内容结构。
-            </p>
-          </div>
-
-          {/* Floating White Pill Tablist (Exact Ploy Styling) */}
+          {/* Floating White Pill Tabs */}
           <div
             role="tablist"
-            className="flex flex-wrap justify-center gap-1.5 rounded-full bg-white p-1.5 shadow-[0_6px_24px_-10px_rgba(20,22,28,0.22)] ring-1 ring-black/[0.05]"
+            className="flex flex-wrap justify-center gap-1.5 rounded-full bg-white p-1.5 shadow-[0_6px_24px_-10px_rgba(20,22,28,0.2)] ring-1 ring-black/[0.05]"
           >
             {[
-              { idx: 0, label: '01 · 课程体系', icon: BookOpen },
-              { idx: 1, label: '02 · 产品工具插件', icon: Wrench },
-              { idx: 2, label: '03 · 素材资产库', icon: Layers },
-              { idx: 3, label: '04 · 每日灵感 × 每日课钩子', icon: Flame },
+              { idx: 0, label: '01 · 课程专区预览', icon: BookOpen },
+              { idx: 1, label: '02 · 自研工具直达', icon: Wrench },
+              { idx: 2, label: '03 · 审美溢价拖拽对比', icon: SlidersHorizontal },
+              { idx: 3, label: '04 · 每日灵感 × 每日课', icon: Flame },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeToolkitTab === tab.idx;
@@ -325,10 +465,10 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                   key={tab.idx}
                   type="button"
                   onClick={() => setActiveToolkitTab(tab.idx)}
-                  className={`cursor-pointer whitespace-nowrap rounded-full px-5 py-2.5 text-[14px] font-semibold transition-all inline-flex items-center gap-2 ${
+                  className={`cursor-pointer whitespace-nowrap rounded-full px-5 py-2.5 text-[13.5px] font-bold transition-all inline-flex items-center gap-2 ${
                     active
-                      ? 'bg-[#212121] text-white shadow-sm'
-                      : 'text-[#212121]/70 hover:text-[#212121] hover:bg-[#F4F4F4]'
+                      ? 'bg-[#18181b] text-white shadow-sm scale-[1.02]'
+                      : 'text-[#18181b]/70 hover:text-[#18181b] hover:bg-[#F4F4F4]'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -338,325 +478,278 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
             })}
           </div>
 
-          {/* Interactive Animated Stage Island */}
-          <div className="w-full ploy-section-island p-6 sm:p-10 lg:p-12 shadow-[0_18px_45px_-20px_rgba(20,22,28,0.12)]">
-            {/* TAB 0: 课程体系 (设计思维觉醒课 + 每日更新课 + Live Progress Animation) */}
+          {/* Interactive Stage Island */}
+          <div className="w-full ploy-section-island p-6 sm:p-10">
+            {/* TAB 0: 课程体系（大图视觉卡展示《设计思维觉醒课》与《每日更新课》） */}
             {activeToolkitTab === 0 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-5">
+                <div className="lg:col-span-4 space-y-4">
                   <span className="inline-block px-3 py-1 rounded-full bg-[#FFB8FC] text-[#9A0103] font-mono text-[11px] font-bold">
-                    PILLAR 01 // 独立课程展示专区
+                    01 · 独立课程专区
                   </span>
-                  <h3 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.035em] text-[#212121] leading-tight">
-                    设计思维觉醒课 + 每日更新实操课
+                  <h3 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-[#18181b] leading-tight">
+                    觉醒课 × 每日更新课
                   </h3>
-                  <p className="text-[15.5px] text-[#212121]/72 leading-relaxed">
-                    点击进入独立课程页面：第一板块完整呈现《设计思维觉醒课》四大溢价模块；第二板块按日连载《每日更新课》，998 元/年会员全部敞开无限学习。
+                  <p className="text-[14.5px] text-[#64646b] leading-relaxed">
+                    第一板块《设计思维觉醒课》重塑高价审美体系；第二板块《每日更新课》按日连载最新 AI 实操。
                   </p>
-                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <div className="pt-2 flex flex-wrap gap-2.5">
                     <a href="#/courses" className="ploy-btn-primary">
                       <span>进入独立课程专页</span>
                       <ArrowRight className="w-4 h-4" />
                     </a>
-                    <button
-                      type="button"
-                      onClick={() => onSelectPost(awakeningPosts[0])}
-                      className="ploy-btn-secondary"
-                    >
-                      <PlayCircle className="w-4 h-4" />
-                      <span>免费试读第一讲</span>
-                    </button>
                   </div>
                 </div>
 
-                {/* Right Live Animated Course Console (Ploy mk-web-progress & mk-vis-row) */}
-                <div className="lg:col-span-7 bg-[#F4F4F4] rounded-[18px] p-5 sm:p-6 border border-black/[0.07] space-y-4">
-                  <div className="bg-white rounded-xl p-4 border border-black/[0.06] space-y-2.5">
-                    <div className="flex items-center justify-between text-[12px] font-semibold">
-                      <span className="text-[#212121] flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#7CB518]" />
-                        正在同步：风人院双引擎课程库
-                      </span>
-                      <span className="font-mono text-[#5B8DEF]">
-                        每日持续连载更新中
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-[#F4F4F4] overflow-hidden">
-                      <div className="h-full bg-[#212121] rounded-full anim-ploy-progress" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {/* Left sub-column: 设计思维觉醒课 */}
-                    <div className="bg-white rounded-xl p-4 border border-black/[0.06] space-y-2.5">
-                      <span className="px-2 py-0.5 rounded bg-[#FFB8FC] text-[#9A0103] font-mono text-[10px] font-bold">
-                        第一课程 · 设计思维觉醒课
-                      </span>
-                      {awakeningPosts.slice(0, 3).map((post, i) => (
+                <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[awakeningPosts[0], dailyCoursePosts[0]].map(
+                    (post, idx) =>
+                      post && (
                         <div
                           key={post.id}
                           onClick={() => onSelectPost(post)}
-                          className={`p-3 rounded-lg bg-[#F4F4F4] hover:bg-[#FFFA64]/50 cursor-pointer transition-colors anim-ploy-row-${
-                            (i % 3) + 1
-                          }`}
+                          className="ploy-visual-card cursor-pointer group bg-[#F4F4F4]"
                         >
-                          <div className="font-mono text-[10px] text-[#555555]">
-                            {post.issueNumber}
+                          <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
+                            <img
+                              src={post.coverImage}
+                              alt={post.title}
+                              className="w-full h-full object-cover card-img-zoom"
+                            />
+                            <span
+                              className={`absolute top-3 left-3 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${
+                                idx === 0
+                                  ? 'bg-[#FFB8FC] text-[#9A0103]'
+                                  : 'bg-[#D1F48C] text-[#273416]'
+                              }`}
+                            >
+                              {idx === 0
+                                ? '第一课程 · 设计思维觉醒'
+                                : '第二课程 · 每日更新连载'}
+                            </span>
                           </div>
-                          <div className="text-[13px] font-semibold text-[#212121] line-clamp-1 mt-0.5">
-                            {post.title}
+                          <div className="p-4 bg-white flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-mono text-[10.5px] text-[#64646b]">
+                                {post.issueNumber}
+                              </div>
+                              <h4 className="text-[16px] font-bold text-[#18181b] truncate mt-0.5">
+                                {post.title}
+                              </h4>
+                            </div>
+                            <PlayCircle className="w-5 h-5 text-[#18181b] shrink-0 group-hover:scale-110 transition-transform" />
                           </div>
                         </div>
-                      ))}
-                    </div>
-
-                    {/* Right sub-column: 每日更新课 */}
-                    <div className="bg-white rounded-xl p-4 border border-black/[0.06] space-y-2.5">
-                      <span className="px-2 py-0.5 rounded bg-[#D1F48C] text-[#273416] font-mono text-[10px] font-bold">
-                        第二课程 · 每日更新实操课
-                      </span>
-                      {dailyCoursePosts.slice(0, 3).map((post, i) => (
-                        <div
-                          key={post.id}
-                          onClick={() => onSelectPost(post)}
-                          className={`p-3 rounded-lg bg-[#F4F4F4] hover:bg-[#D1F48C]/40 cursor-pointer transition-colors anim-ploy-row-${
-                            (i % 3) + 1
-                          }`}
-                        >
-                          <div className="font-mono text-[10px] text-[#555555]">
-                            {post.date} · {post.issueNumber}
-                          </div>
-                          <div className="text-[13px] font-semibold text-[#212121] line-clamp-1 mt-0.5">
-                            {post.title}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                      )
+                  )}
                 </div>
               </div>
             )}
 
-            {/* TAB 1: 产品工具插件 (Ploy Animated Cursor + Blue Ring Simulation) */}
+            {/* TAB 1: 自研工具插件（图文卡片 + 仿真光标点击动效） */}
             {activeToolkitTab === 1 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-5">
+                <div className="lg:col-span-4 space-y-4">
                   <span className="inline-block px-3 py-1 rounded-full bg-[#C3DBFF] text-[#0A0D27] font-mono text-[11px] font-bold">
-                    PILLAR 02 // 自研效率工具与插件直达
+                    02 · 产品工具直达
                   </span>
-                  <h3 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.035em] text-[#212121] leading-tight">
-                    把 3 天的机械执行，压缩成 15 分钟的自动化产线
+                  <h3 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-[#18181b] leading-tight">
+                    199 元解锁 3 款基础工具
                   </h3>
-                  <p className="text-[15.5px] text-[#212121]/72 leading-relaxed">
-                    199 元会员即可解锁 <strong>PromptAtlas 提示词中枢</strong>、
-                    <strong>TopicAgent 选题验证</strong>与{' '}
-                    <strong>AE-BeatSync 节拍插件</strong> 3 款基础利器；3999 元会员解锁全部高阶工作台与新品分销权。
+                  <p className="text-[14.5px] text-[#64646b] leading-relaxed">
+                    PromptAtlas 提示词中枢、TopicAgent 爆款选题验证、AE-BeatSync 节拍同步插件一键直达。
                   </p>
                   <div className="pt-2">
                     <a href="#/tools" className="ploy-btn-primary">
-                      <span>查看全部 6 款自研工具插件</span>
+                      <span>进入工具与素材专页</span>
                       <ArrowRight className="w-4 h-4" />
                     </a>
                   </div>
                 </div>
 
-                {/* Right Live Animated Cursor Demo (Ploy gt-paid-cursor & gt-paid-ring) */}
-                <div className="lg:col-span-7 bg-[#F4F4F4] rounded-[18px] p-5 sm:p-7 border border-black/[0.07] relative overflow-hidden">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    {cms.tools.slice(0, 3).map((tool, idx) => (
-                      <div
-                        key={tool.id}
-                        className={`bg-white rounded-2xl p-4 border border-black/[0.07] flex flex-col justify-between gap-4 ${
-                          idx === 0 ? 'anim-ploy-ring' : ''
-                        }`}
-                      >
-                        <div className="space-y-2">
-                          <span className="inline-block px-2 py-0.5 rounded-full bg-[#C3DBFF] text-[#0A0D27] font-mono text-[10px] font-bold">
-                            199解锁 · 基础 #{idx + 1}
-                          </span>
-                          <h4 className="text-[16px] font-bold text-[#212121] leading-snug">
-                            {tool.name}
-                          </h4>
-                          <p className="text-[12px] text-[#555555] line-clamp-3">
-                            {tool.summary}
-                          </p>
-                        </div>
-                        <a
-                          href="#/tools"
-                          className="w-full py-2 rounded-full bg-[#212121] text-white text-center text-[12px] font-semibold"
-                        >
-                          一键直达 →
-                        </a>
+                <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4 relative">
+                  {cms.tools.slice(0, 3).map((tool, idx) => (
+                    <a
+                      key={tool.id}
+                      href="#/tools"
+                      className={`ploy-visual-card block ${
+                        idx === 0 ? 'anim-ploy-ring' : ''
+                      }`}
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
+                        <img
+                          src={tool.coverImage}
+                          alt={tool.shortTitle}
+                          className="w-full h-full object-cover card-img-zoom"
+                        />
+                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#C3DBFF] text-[#0A0D27] font-mono text-[10px] font-bold">
+                          基础工具 #{idx + 1}
+                        </span>
                       </div>
-                    ))}
-                  </div>
+                      <div className="p-4">
+                        <h4 className="text-[15.5px] font-bold text-[#18181b] truncate">
+                          {tool.shortTitle}
+                        </h4>
+                        <p className="text-[12px] text-[#64646b] truncate mt-0.5">
+                          {tool.summary}
+                        </p>
+                      </div>
+                    </a>
+                  ))}
 
-                  {/* Animated Simulated Cursor from Ploy */}
-                  <div className="pointer-events-none absolute left-[24%] bottom-[22%] z-20 anim-ploy-cursor flex items-center gap-1.5">
-                    <div className="w-7 h-7 rounded-full bg-[#212121] text-[#FFFA64] flex items-center justify-center shadow-lg">
+                  {/* Ploy Animated Cursor */}
+                  <div className="pointer-events-none absolute left-[22%] bottom-[14%] z-20 anim-ploy-cursor flex items-center gap-1.5">
+                    <div className="w-7 h-7 rounded-full bg-[#18181b] text-[#FFFA64] flex items-center justify-center shadow-lg">
                       <MousePointer className="w-3.5 h-3.5" />
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-[#5B8DEF] text-white font-mono text-[10px] font-bold shadow-md">
-                      199会员一键解锁
+                      点击直达工具
                     </span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 2: 素材资产库 (Ploy A/B Visual Comparison Winner Demo) */}
+            {/* TAB 2: 可拖拽的 A/B 审美溢价对比滑块 (Interactive Before/After Visual Slider!) */}
             {activeToolkitTab === 2 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-5">
+                <div className="lg:col-span-4 space-y-4">
                   <span className="inline-block px-3 py-1 rounded-full bg-[#D1F48C] text-[#273416] font-mono text-[11px] font-bold">
-                    PILLAR 03 // 高审美素材资产库
+                    03 · 交互式视觉对比
                   </span>
-                  <h3 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.035em] text-[#212121] leading-tight">
-                    告别塑料 AI 感，一秒注入大师级材质与光影
+                  <h3 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-[#18181b] leading-tight">
+                    左右拖动滑块，看审美溢价差距
                   </h3>
-                  <p className="text-[15.5px] text-[#212121]/72 leading-relaxed">
-                    收录《纹理大师套装》、每日更新的高审美 Midjourney 风格码（--sref）图鉴、电影感光影 JSON 词典与一人公司 Notion 商业管理系统。
+                  <p className="text-[14.5px] text-[#64646b] leading-relaxed">
+                    叠加《纹理大师套装》与风人院实测 <code className="font-mono text-[#18181b]">--sref</code> 风格码，把 300 元的平庸直出图变成 5,000 元的商业主视觉。
                   </p>
                   <div className="pt-2">
                     <a href="#/tools" className="ploy-btn-primary">
-                      <span>浏览全部素材资产</span>
+                      <span>获取纹理包与风格码库</span>
                       <ArrowRight className="w-4 h-4" />
                     </a>
                   </div>
                 </div>
 
-                {/* Right Live A/B Visual Quality Demo (Ploy A/B Test Style) */}
-                <div className="lg:col-span-7 bg-[#F4F4F4] rounded-[18px] p-5 sm:p-6 border border-black/[0.07] space-y-4">
-                  <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-black/[0.06]">
-                    <span className="text-[13px] font-bold text-[#212121]">
-                      商业提案溢价对比测试 (A/B Visual Benchmark)
+                {/* Right Interactive Before/After Image Slider */}
+                <div className="lg:col-span-8 space-y-3">
+                  <div className="relative rounded-[20px] overflow-hidden aspect-[16/9] select-none border border-black/10 shadow-md bg-[#18181b]">
+                    {/* AFTER Image (Full width underneath: High-aesthetic Challenger) */}
+                    <img
+                      src="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/a49eb3e1-demo-fluted-glass-challenger.webp"
+                      alt="After High Aesthetic"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-4 right-4 px-3 py-1 rounded-full bg-[#FFFA64] text-[#18181b] font-mono text-[11px] font-bold shadow">
+                      AFTER · 风人院风格码 + 纹理大师 (报价 ¥5,000)
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D1F48C] text-[#273416] font-mono text-[11px] font-bold">
-                      B 方案胜出 · 溢价 +300%
-                    </span>
-                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="bg-white/70 rounded-xl p-4 border border-black/[0.06] space-y-3 opacity-75">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded bg-black/10 text-[#555555] font-mono text-[10px] font-bold">
-                          A · 普通直出 (无资产加持)
-                        </span>
-                        <span className="font-mono text-[11px] text-[#555555]">
-                          报价 ¥300/张
-                        </span>
-                      </div>
-                      <div className="h-28 rounded-lg bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-[12px] text-[#555555] font-mono">
-                        塑料高饱和 · 缺乏肌理与光影层次
+                    {/* BEFORE Image (Clipped by sliderPos) */}
+                    <div
+                      style={{ width: `${sliderPos}%` }}
+                      className="absolute inset-y-0 left-0 overflow-hidden"
+                    >
+                      <img
+                        src="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/048618bc-demo-fluted-glass-hero.webp"
+                        alt="Before Standard Output"
+                        className="w-full h-full object-cover filter saturate-50 contrast-90"
+                        style={{ width: '100vw', maxWidth: '800px' }}
+                      />
+                      <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/70 text-white font-mono text-[11px] font-bold">
+                        BEFORE · 普通直出 (报价 ¥300)
+                      </span>
+                    </div>
+
+                    {/* Divider Handle */}
+                    <div
+                      style={{ left: `${sliderPos}%` }}
+                      className="absolute inset-y-0 w-1 bg-white shadow-[0_0_12px_rgba(0,0,0,0.5)] -translate-x-1/2 pointer-events-none flex items-center justify-center"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-[#FFFA64] border-2 border-[#18181b] text-[#18181b] flex items-center justify-center shadow-lg font-mono text-[11px] font-bold">
+                        ⇄
                       </div>
                     </div>
 
-                    <div className="bg-white rounded-xl p-4 border-2 border-[#212121] space-y-3 anim-ploy-ring">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded bg-[#FFFA64] text-[#212121] font-mono text-[10px] font-bold">
-                          B · 风人院风格码 + 纹理大师包
-                        </span>
-                        <span className="font-mono text-[11px] font-bold text-[#273416]">
-                          WINNER · 高客单交付
-                        </span>
-                      </div>
-                      <div className="h-28 rounded-lg bg-[#212121] text-white p-3.5 flex flex-col justify-between">
-                        <span className="font-mono text-[10px] text-[#FFFA64]">
-                          --sref 5920184729 + 4K 胶片金属肌理
-                        </span>
-                        <span className="text-[13px] font-semibold">
-                          电影级暗调轮廓光 + 真实焦散折射质感
-                        </span>
-                      </div>
-                    </div>
+                    {/* Range Input Overlay for Smooth Touch & Mouse Drag */}
+                    <input
+                      type="range"
+                      min={10}
+                      max={90}
+                      value={sliderPos}
+                      onChange={(e) => setSliderPos(Number(e.target.value))}
+                      aria-label="左右拖动对比视觉效果"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20"
+                    />
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 3: 每日灵感 × 每日课合并钩子 (Ploy GSC Keyword Table Style) */}
+            {/* TAB 3: 每日灵感推送 × 每日课程合并钩子 */}
             {activeToolkitTab === 3 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-5 space-y-5">
+                <div className="lg:col-span-4 space-y-4">
                   <span className="inline-block px-3 py-1 rounded-full bg-[#FFFA64] text-[#441F16] font-mono text-[11px] font-bold">
-                    PILLAR 04 // 每日灵感推送 × 每日课程基础钩子
+                    04 · 基础钩子引擎
                   </span>
-                  <h3 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.035em] text-[#212121] leading-tight">
-                    每天一条热门选题 + 一组高审美风格码 + 一节实操课
+                  <h3 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-[#18181b] leading-tight">
+                    每日选题灵感 × 每日微课
                   </h3>
-                  <p className="text-[15.5px] text-[#212121]/72 leading-relaxed">
-                    将「每日灵感推送」和「每日课程」合二为一。不知今天发什么内容获客？直接复制今日热点选题与配套提示词风格码，立刻产出高转化作品。
+                  <p className="text-[14.5px] text-[#64646b] leading-relaxed">
+                    将每日热点选题推送、高审美提示词风格码和每日实操课合二为一，每天来领走一条爆款钩子。
                   </p>
-                  <div className="pt-2 flex flex-wrap gap-3">
+                  <div className="pt-2">
                     <a href="#/solo-company" className="ploy-btn-primary">
                       <span>进入今日热门选题专区</span>
                       <ArrowRight className="w-4 h-4" />
                     </a>
-                    <a href="#/admin" className="ploy-btn-secondary">
-                      <span>✍️ 公众号后台更新今日灵感</span>
-                    </a>
                   </div>
                 </div>
 
-                {/* Right Live Animated Topic & Style-Code Table */}
-                <div className="lg:col-span-7 bg-[#F4F4F4] rounded-[18px] p-5 sm:p-6 border border-black/[0.07] space-y-3">
-                  <div className="flex items-center justify-between px-2 pb-1 text-[11px] font-mono font-bold text-[#555555] uppercase">
-                    <span>今日热门选题与配套日更课</span>
-                    <span>高审美风格码 (一键复制)</span>
-                  </div>
-
-                  {[...dailyTopicPosts, ...dailyCoursePosts.slice(0, 2)].map(
-                    (post, idx) => (
-                      <div
-                        key={post.id}
-                        onClick={() => onSelectPost(post)}
-                        className={`bg-white rounded-xl p-4 border border-black/[0.06] hover:border-[#212121] cursor-pointer transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 anim-ploy-row-${
-                          (idx % 3) + 1
-                        }`}
-                      >
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold ${
-                                post.category === 'daily_topic'
-                                  ? 'bg-[#FFFA64] text-[#441F16]'
-                                  : 'bg-[#C3DBFF] text-[#0A0D27]'
-                              }`}
-                            >
-                              {post.category === 'daily_topic'
-                                ? '🔥 今日热点选题'
-                                : '📅 配套每日课'}
-                            </span>
-                            <span className="font-mono text-[11px] text-[#555555]">
-                              {post.date}
+                <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[dailyTopicPosts[0], dailyCoursePosts[0]].map(
+                    (post) =>
+                      post && (
+                        <div
+                          key={post.id}
+                          onClick={() => onSelectPost(post)}
+                          className="ploy-visual-card cursor-pointer group"
+                        >
+                          <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
+                            <img
+                              src={post.coverImage}
+                              alt={post.title}
+                              className="w-full h-full object-cover card-img-zoom"
+                            />
+                            <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#FFFA64] text-[#441F16] font-mono text-[10px] font-bold">
+                              {post.issueNumber}
                             </span>
                           </div>
-                          <h4 className="text-[14.5px] font-bold text-[#212121] truncate">
-                            {post.title}
-                          </h4>
-                        </div>
-
-                        {post.styleRefCode && (
-                          <button
-                            type="button"
-                            onClick={(e) => handleCopy(post.styleRefCode!, e)}
-                            className="px-3.5 py-1.5 rounded-full bg-[#F4F4F4] hover:bg-[#212121] hover:text-white text-[#212121] font-mono text-[11px] font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors"
-                          >
-                            {copiedCode === post.styleRefCode ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-[#7CB518]" />
-                                <span>已复制</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>{post.styleRefCode}</span>
-                              </>
+                          <div className="p-4 space-y-2.5">
+                            <h4 className="text-[16px] font-bold text-[#18181b] truncate">
+                              {post.title}
+                            </h4>
+                            {post.styleRefCode && (
+                              <div className="flex items-center justify-between gap-2 bg-[#F4F4F4] px-3 py-1.5 rounded-full">
+                                <code className="font-mono text-[11px] text-[#18181b] truncate">
+                                  {post.styleRefCode}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={(e) =>
+                                    handleCopy(post.styleRefCode!, e)
+                                  }
+                                  className="text-[11px] font-mono font-bold text-[#5B8DEF] shrink-0"
+                                >
+                                  {copiedCode === post.styleRefCode
+                                    ? '已复制'
+                                    : '复制'}
+                                </button>
+                              </div>
                             )}
-                          </button>
-                        )}
-                      </div>
-                    )
+                          </div>
+                        </div>
+                      )
                   )}
                 </div>
               </div>
@@ -665,44 +758,44 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
         </div>
       </section>
 
-      {/* —— 5. PLOY-STYLE GROWTH LOOP ("Each campaign improves the next" -> 一人公司四步复利飞轮) —— */}
-      <section className="px-4 sm:px-6 py-6 flex justify-center">
-        <div className="w-full max-w-[1360px] ploy-section-island px-6 py-12 sm:px-16 sm:py-20">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
-            {/* Left 7 Cols: Interactive Animated Step Stage */}
-            <div className="lg:col-span-7 bg-[#F4F4F4] rounded-[20px] p-6 sm:p-8 border border-black/[0.07] space-y-5">
-              {/* Active Step Visual Card */}
-              <div className="bg-white rounded-2xl p-6 border border-black/[0.08] shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* —— 4. 一人公司四步复利飞轮 (带高清视觉大图切换 + 自动进度条) —— */}
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1240px] mx-auto ploy-section-island p-6 sm:p-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10">
+            {/* Left 7 Cols: Visual Preview Card */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="relative rounded-[20px] overflow-hidden aspect-[16/9.5] bg-[#18181b] border border-black/10">
+                <img
+                  key={GROWTH_LOOP_STEPS[activeLoopStep].image}
+                  src={GROWTH_LOOP_STEPS[activeLoopStep].image}
+                  alt={GROWTH_LOOP_STEPS[activeLoopStep].title}
+                  className="w-full h-full object-cover transition-all duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+
+                <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
                   <span
-                    className={`px-3 py-1 rounded-full font-mono text-[11px] font-bold text-[#212121] ${GROWTH_LOOP_STEPS[activeLoopStep].color}`}
+                    className={`px-3 py-1 rounded-full font-mono text-[11px] font-bold text-[#18181b] ${GROWTH_LOOP_STEPS[activeLoopStep].color}`}
                   >
                     STEP {GROWTH_LOOP_STEPS[activeLoopStep].num} ·{' '}
                     {GROWTH_LOOP_STEPS[activeLoopStep].tag}
                   </span>
-                  <span className="font-mono text-[12px] font-bold text-[#273416] bg-[#D1F48C] px-3 py-0.5 rounded-full">
+                  <span className="px-3 py-1 rounded-full bg-[#D1F48C] text-[#273416] font-mono text-[11px] font-bold">
                     {GROWTH_LOOP_STEPS[activeLoopStep].mockMetric}
                   </span>
                 </div>
 
-                <div>
-                  <div className="font-mono text-[11px] text-[#555555]">
-                    {GROWTH_LOOP_STEPS[activeLoopStep].mockTitle}
-                  </div>
-                  <h4 className="text-[22px] sm:text-[26px] font-bold text-[#212121] mt-1">
+                <div className="absolute bottom-5 left-5 right-5 text-white space-y-1">
+                  <h3 className="text-[22px] sm:text-[26px] font-bold truncate">
                     {GROWTH_LOOP_STEPS[activeLoopStep].title}
-                  </h4>
-                  <p className="text-[14.5px] text-[#212121]/75 mt-2 leading-relaxed">
+                  </h3>
+                  <p className="text-[14px] text-white/80 line-clamp-2">
                     {GROWTH_LOOP_STEPS[activeLoopStep].desc}
                   </p>
                 </div>
-
-                <div className="p-3.5 rounded-xl bg-[#F4F4F4] font-mono text-[12px] text-[#212121] flex items-center justify-between">
-                  <span>🎯 核心产出：{GROWTH_LOOP_STEPS[activeLoopStep].mockDetail}</span>
-                </div>
               </div>
 
-              {/* 4 Clickable Step Bars with Animated Progress */}
+              {/* 4 Step Selector Pills */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {GROWTH_LOOP_STEPS.map((step, idx) => {
                   const isCurrent = activeLoopStep === idx;
@@ -711,21 +804,25 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                       key={step.num}
                       type="button"
                       onClick={() => setActiveLoopStep(idx)}
-                      className={`p-3 rounded-xl text-left border transition-all ${
+                      className={`p-3 rounded-2xl text-left border transition-all ${
                         isCurrent
-                          ? 'bg-white border-[#212121] shadow-sm'
-                          : 'bg-white/50 border-black/[0.06] opacity-70 hover:opacity-100'
+                          ? 'bg-[#18181b] text-white border-[#18181b] shadow-sm'
+                          : 'bg-[#F4F4F4] text-[#18181b] border-black/[0.06] hover:bg-white'
                       }`}
                     >
-                      <div className="font-mono text-[10px] font-bold text-[#555555]">
+                      <div
+                        className={`font-mono text-[10px] font-bold ${
+                          isCurrent ? 'text-[#FFFA64]' : 'text-[#64646b]'
+                        }`}
+                      >
                         STEP {step.num}
                       </div>
-                      <div className="text-[12.5px] font-bold text-[#212121] truncate mt-0.5">
-                        {step.title.split('·')[1] || step.title}
+                      <div className="text-[13px] font-bold truncate mt-0.5">
+                        {step.shortLabel}
                       </div>
-                      <div className="mt-2 h-1 w-full rounded-full bg-[#F4F4F4] overflow-hidden">
+                      <div className="mt-2 h-1 w-full rounded-full bg-white/20 overflow-hidden">
                         {isCurrent && (
-                          <div className="h-full bg-[#212121] anim-ploy-progress" />
+                          <div className="h-full bg-[#FFFA64] anim-ploy-progress" />
                         )}
                       </div>
                     </button>
@@ -734,22 +831,22 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
               </div>
             </div>
 
-            {/* Right 5 Cols: Copy */}
+            {/* Right 5 Cols: Crisp Copy */}
             <div className="lg:col-span-5 space-y-5">
               <span className="inline-block px-3 py-1 rounded-full bg-[#FFFA64] text-[#441F16] font-mono text-[11px] font-bold">
-                SOLO COMPANY FLYWHEEL // 一人公司增长飞轮
+                SOLO COMPANY FLYWHEEL · 增长飞轮
               </span>
-              <h2 className="ploy-section-title text-[34px] sm:text-[46px]">
-                每一次作品产出，都在为你沉淀复利资产
+              <h2 className="ploy-section-title text-[28px] sm:text-[38px]">
+                四步跑通你的一人公司
               </h2>
-              <p className="text-[16.5px] leading-[1.6] text-[#212121]/72">
-                停止手工作坊式的「卖时间」。在风人院，你用 AI 学到的审美体系、领到的每日热点选题和自研工具，都会变成能反复售卖的数字产品与高客单服务。
+              <p className="text-[15.5px] leading-[1.65] text-[#64646b]">
+                停止手工作坊式的「卖时间」。在风人院，你学到的审美体系、领到的每日热点选题和自研工具，都会沉淀为能反复售卖的数字资产。
               </p>
               <a
                 href="#/solo-company"
-                className="inline-flex items-center gap-1.5 border-b-2 border-[#212121] pb-1 text-[15px] font-bold text-[#212121] hover:gap-2.5 transition-all"
+                className="ploy-btn-primary !px-6 !py-3.5"
               >
-                <span>查看一人公司完整方案与三档会员</span>
+                <span>查看一人公司方案与三档会员</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>
@@ -757,74 +854,73 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
         </div>
       </section>
 
-      {/* —— 6. PLOYBOOKS-STYLE HORIZONTAL MARQUEE OF DAILY LESSONS & HOT TOPICS —— */}
-      <section className="py-12 flex flex-col gap-8">
-        <div className="px-4 sm:px-6 flex justify-center">
-          <div className="max-w-[1180px] w-full flex flex-wrap items-end justify-between gap-6">
-            <div className="space-y-2">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#555555]">
+      {/* —— 5. PLOYBOOKS-STYLE VISUAL MARQUEE (每张滚动卡片均带高清视觉封面 + 单行标题!) —— */}
+      <section className="py-6 flex flex-col gap-7">
+        <div className="px-4 sm:px-6">
+          <div className="max-w-[1240px] mx-auto flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#64646b]">
                 DAILY STREAM // 每日灵感推送 × 每日课程连载
               </span>
-              <h2 className="ploy-section-title text-[34px] sm:text-[46px]">
-                每天打开风人院，都有新选题与新课
+              <h2 className="ploy-section-title text-[28px] sm:text-[40px] sm:whitespace-nowrap">
+                每日热门选题 × 每日实操微课
               </h2>
             </div>
             <a
               href="#/courses"
-              className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#212121] border-b-2 border-[#212121]/30 hover:border-[#212121] pb-1 transition-colors"
+              className="inline-flex items-center gap-1.5 text-[14.5px] font-bold text-[#18181b] border-b-2 border-[#18181b] pb-0.5"
             >
-              <span>浏览全部课程与日更专栏</span>
+              <span>查看全部课程与日更专栏</span>
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>
         </div>
 
-        {/* Horizontal Auto-Scrolling PloyBooks-Style Cards */}
-        <div className="w-full overflow-hidden ploy-marquee-mask py-2">
+        {/* Horizontal Auto-Scrolling Visual Cards */}
+        <div className="w-full overflow-hidden ploy-marquee-mask py-3">
           <div className="ploy-marquee-track gap-5 px-4">
             {[...cms.posts, ...cms.posts].map((post, idx) => {
-              const cardColors = [
-                'bg-[#E7F1FF]',
-                'bg-[#D1F48C]/60',
-                'bg-[#FFB8FC]/55',
-                'bg-[#FFFA64]/75',
-              ];
-              const topBg = cardColors[idx % cardColors.length];
               const tier = TIER_LABELS[post.accessTier];
               return (
                 <article
                   key={`${post.id}-${idx}`}
                   onClick={() => onSelectPost(post)}
-                  className="w-[330px] sm:w-[370px] shrink-0 bg-white rounded-[20px] border border-black/[0.08] p-6 flex flex-col justify-between gap-5 cursor-pointer hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-14px_rgba(20,22,28,0.16)] transition-all"
+                  className="w-[310px] sm:w-[340px] shrink-0 ploy-visual-card cursor-pointer flex flex-col justify-between"
                 >
-                  <div className="space-y-4">
-                    <div
-                      className={`rounded-2xl p-4 ${topBg} flex items-center justify-between`}
+                  <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
+                    {post.coverImage && (
+                      <img
+                        src={post.coverImage}
+                        alt={post.title}
+                        className="w-full h-full object-cover card-img-zoom"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+                    <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#18181b] font-mono text-[10px] font-bold">
+                      {post.issueNumber}
+                    </span>
+                    <span
+                      className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono border ${tier.colorClass}`}
                     >
-                      <span className="font-mono text-[11px] font-bold text-[#212121]">
-                        {post.issueNumber}
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono border ${tier.colorClass}`}
-                      >
-                        {tier.label}
-                      </span>
-                    </div>
-
-                    <h3 className="text-[18px] font-bold tracking-[-0.02em] text-[#212121] line-clamp-2 leading-snug">
-                      {post.title}
-                    </h3>
-
-                    <p className="text-[13.5px] text-[#555555] line-clamp-2 leading-relaxed">
-                      {post.subtitle}
-                    </p>
+                      {tier.label}
+                    </span>
                   </div>
 
-                  <div className="pt-3 border-t border-black/[0.07] flex items-center justify-between text-[12px]">
-                    <span className="font-mono text-[#555555]">{post.date}</span>
-                    <span className="font-bold text-[#212121] inline-flex items-center gap-1">
-                      点击阅读图文 <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+                  <div className="p-5 space-y-2">
+                    <h3 className="text-[17px] font-bold text-[#18181b] truncate">
+                      {post.title}
+                    </h3>
+                    <p className="text-[13px] text-[#64646b] line-clamp-1">
+                      {post.subtitle}
+                    </p>
+                    <div className="pt-2 border-t border-black/[0.06] flex items-center justify-between text-[11.5px] font-bold text-[#18181b]">
+                      <span className="font-mono text-[#64646b]">
+                        {post.date}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        阅读全文 <ArrowRight className="w-3 h-3" />
+                      </span>
+                    </div>
                   </div>
                 </article>
               );
@@ -833,124 +929,128 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
         </div>
       </section>
 
-      {/* —— 7. "适合谁" SECTION ("用 AI 提升审美做高价、做溢价，做成你的一人公司") —— */}
-      <section className="px-4 sm:px-6 py-6 flex justify-center">
-        <div className="w-full max-w-[1360px] ploy-section-island px-6 py-14 sm:px-16 sm:py-20">
-          <div className="max-w-6xl mx-auto space-y-12">
-            <div className="text-center max-w-3xl mx-auto space-y-4">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFB8FC] text-[#9A0103] font-mono text-[11px] font-bold uppercase">
-                WHO IS THIS FOR // 适合谁加入风人院
+      {/* —— 6. 「适合谁」板块（配视觉封面图 + 严格单行标题） —— */}
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1240px] mx-auto ploy-section-island p-6 sm:p-12 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="inline-block px-3 py-1 rounded-full bg-[#FFB8FC] text-[#9A0103] font-mono text-[11px] font-bold">
+                WHO IS THIS FOR · 适合谁加入
               </span>
-              <h2 className="ploy-section-title text-[34px] sm:text-[50px]">
-                {cms.valueProposition.coreSlogan}
+              <h2 className="ploy-section-title text-[28px] sm:text-[40px] sm:whitespace-nowrap">
+                用 AI 提升审美，做成一人公司
               </h2>
-              <p className="text-[16.5px] text-[#212121]/72 leading-relaxed">
-                无论你正在经历低价改稿内卷、AI 出图随机抽卡，还是想从零搭建一人公司，这里都有经过验证的升级路径。
-              </p>
             </div>
+            <p className="text-[14.5px] text-[#64646b] max-w-md">
+              针对 4 类典型视觉创作者的痛点，提供可落地的商业升级路径。
+            </p>
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {cms.valueProposition.personas.map((p, idx) => {
-                const pillColors = [
-                  'bg-[#C3DBFF] text-[#0A0D27]',
-                  'bg-[#D1F48C] text-[#273416]',
-                  'bg-[#FFB8FC] text-[#9A0103]',
-                  'bg-[#FFFA64] text-[#441F16]',
-                ];
-                return (
-                  <div
-                    key={p.id}
-                    className="bg-[#F4F4F4] hover:bg-white rounded-[20px] p-7 border border-black/[0.08] transition-all duration-200 hover:shadow-[0_14px_32px_-12px_rgba(20,22,28,0.12)] flex flex-col justify-between gap-6"
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`px-3 py-1 rounded-full font-mono text-[11px] font-bold ${
-                            pillColors[idx % pillColors.length]
-                          }`}
-                        >
-                          画像 {p.index} · {p.recommendedPath}
-                        </span>
-                      </div>
-
-                      <h3 className="text-[22px] font-bold tracking-[-0.03em] text-[#212121]">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {cms.valueProposition.personas.map((p, idx) => {
+              const pillColors = [
+                'bg-[#C3DBFF] text-[#0A0D27]',
+                'bg-[#D1F48C] text-[#273416]',
+                'bg-[#FFB8FC] text-[#9A0103]',
+                'bg-[#FFFA64] text-[#441F16]',
+              ];
+              return (
+                <div
+                  key={p.id}
+                  className="ploy-visual-card flex flex-col justify-between bg-[#F4F4F4]"
+                >
+                  <div>
+                    <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
+                      <img
+                        src={p.coverImage}
+                        alt={p.roleTitle}
+                        className="w-full h-full object-cover card-img-zoom"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+                      <span
+                        className={`absolute top-3 left-3 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${
+                          pillColors[idx % pillColors.length]
+                        }`}
+                      >
+                        画像 {p.index}
+                      </span>
+                      <span className="absolute bottom-2.5 left-3 right-3 text-white font-bold text-[16px] truncate">
                         {p.roleTitle}
-                      </h3>
+                      </span>
+                    </div>
 
-                      <div className="p-3.5 rounded-xl bg-white border border-black/[0.06] text-[13.5px] text-[#555555]">
-                        <strong className="text-[#212121]">当前痛点：</strong>
+                    <div className="p-5 space-y-3 bg-white">
+                      <p className="text-[12.5px] text-[#64646b] line-clamp-2">
+                        <strong className="text-[#18181b]">痛点：</strong>
                         {p.painPoint}
-                      </div>
-
-                      <div className="space-y-1.5 pt-1">
-                        <div className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#212121]">
-                          <CheckCircle2 className="w-4 h-4 text-[#7CB518]" />
-                          <span>蜕变目标：{p.outcomeTitle}</span>
+                      </p>
+                      <div className="p-3 rounded-xl bg-[#F4F4F4] space-y-1">
+                        <div className="text-[13.5px] font-bold text-[#18181b] truncate flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-[#7CB518] shrink-0" />
+                          <span className="truncate">{p.outcomeTitle}</span>
                         </div>
-                        <p className="text-[14px] text-[#212121]/75 leading-relaxed">
+                        <p className="text-[12px] text-[#64646b] line-clamp-2">
                           {p.outcomeDesc}
                         </p>
                       </div>
                     </div>
-
-                    <div className="pt-4 border-t border-black/[0.07] flex items-center justify-between text-[13px] font-bold">
-                      <span className="text-[#555555]">
-                        推荐方案：{p.recommendedPath}
-                      </span>
-                      <a
-                        href="#/solo-company"
-                        className="text-[#212121] hover:underline inline-flex items-center gap-1"
-                      >
-                        立即加入 <ArrowRight className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="px-5 py-3.5 bg-white border-t border-black/[0.06] flex items-center justify-between text-[12px] font-bold">
+                    <span className="text-[#64646b] truncate">
+                      {p.recommendedPath}
+                    </span>
+                    <a
+                      href="#/solo-company"
+                      className="text-[#18181b] hover:underline shrink-0 ml-2"
+                    >
+                      去开启 →
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* —— 8. 3-TIER MEMBERSHIP PRICING & SIDE-BY-SIDE COMPARISON —— */}
+      {/* —— 7. 三档会员价格与全权益对比表 —— */}
       <MembershipSection
         tiers={cms.membershipTiers}
         showComparisonTable={true}
       />
 
-      {/* —— 9. PLOY-STYLE FAQ ACCORDION ISLAND —— */}
-      <section className="px-4 sm:px-6 py-6 flex justify-center">
-        <div className="w-full max-w-[1360px] ploy-section-island px-6 py-14 sm:px-20 sm:py-20">
-          <div className="max-w-5xl mx-auto space-y-10">
-            <h2 className="ploy-section-title text-[36px] sm:text-[54px]">
-              常见问题解答
+      {/* —— 8. 常见问题手风琴 (单行标题规范) —— */}
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1240px] mx-auto ploy-section-island px-6 py-12 sm:px-14 sm:py-16">
+          <div className="max-w-4xl mx-auto space-y-8">
+            <h2 className="ploy-section-title text-[28px] sm:text-[40px] sm:whitespace-nowrap">
+              常见问题与会员权益解答
             </h2>
 
-            <div className="divide-y divide-black/[0.09] border-y border-black/[0.09]">
+            <div className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaqIndex === idx;
                 return (
                   <div key={idx}>
                     <button
                       type="button"
-                      onClick={() =>
-                        setOpenFaqIndex(isOpen ? null : idx)
-                      }
-                      className="w-full py-6 sm:py-7 text-left flex items-center justify-between gap-6 cursor-pointer group"
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      className="w-full py-5 sm:py-6 text-left flex items-center justify-between gap-4 cursor-pointer group"
                     >
-                      <h3 className="text-[20px] sm:text-[24px] font-semibold tracking-[-0.03em] text-[#212121] group-hover:opacity-75 transition-opacity">
+                      <h3 className="text-[17px] sm:text-[20px] font-bold text-[#18181b] group-hover:opacity-75 transition-opacity">
                         {item.q}
                       </h3>
                       <span
-                        className={`w-9 h-9 rounded-full bg-[#F4F4F4] flex items-center justify-center shrink-0 transition-transform duration-300 ${
+                        className={`w-8 h-8 rounded-full bg-[#F4F4F4] flex items-center justify-center shrink-0 transition-transform duration-300 ${
                           isOpen ? 'rotate-180 bg-[#FFFA64]' : ''
                         }`}
                       >
-                        <ChevronDown className="w-5 h-5 text-[#212121]" />
+                        <ChevronDown className="w-4 h-4 text-[#18181b]" />
                       </span>
                     </button>
                     {isOpen && (
-                      <div className="pb-7 pr-8 text-[15.5px] leading-[1.75] text-[#212121]/75 whitespace-pre-line">
+                      <div className="pb-6 pr-6 text-[14.5px] leading-[1.75] text-[#64646b] whitespace-pre-line">
                         {item.a}
                       </div>
                     )}

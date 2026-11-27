@@ -42,7 +42,7 @@ export const App: React.FC = () => {
 
   // Also check if remote cms-data.json on GitHub Pages has newer content when no local edits exist
   useEffect(() => {
-    const hasLocalCustom = localStorage.getItem('windwings_fengrenyuan_cms_v2');
+    const hasLocalCustom = localStorage.getItem('windwings_fengrenyuan_cms_v3');
     if (hasLocalCustom) return;
     fetch('./cms-data.json', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
