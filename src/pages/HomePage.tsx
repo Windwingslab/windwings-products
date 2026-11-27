@@ -10,7 +10,6 @@ import {
   Copy,
   Check,
   PlayCircle,
-  Sparkles,
   MousePointer,
   ChevronDown,
   BookOpen,
