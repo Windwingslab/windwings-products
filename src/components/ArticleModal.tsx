@@ -8,19 +8,23 @@ import {
   Calendar,
   Sparkles,
   ArrowRight,
+  Lock,
 } from 'lucide-react';
+import { MemberUser, userHasTier } from '../services/store';
 
 interface ArticleModalProps {
   post: ArticlePost | null;
   onClose: () => void;
+  session: MemberUser | null;
 }
 
-export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => {
+export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose, session }) => {
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
   if (!post) return null;
 
   const tierInfo = TIER_LABELS[post.accessTier];
+  const canRead = userHasTier(session, post.accessTier);
 
   const handleCopy = (text: string) => {
     navigator.clipboard?.writeText(text);
@@ -99,7 +103,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
           </div>
 
           {/* Style Reference & Prompt Copy Card */}
-          {(post.styleRefCode || post.promptCode) && (
+          {canRead && (post.styleRefCode || post.promptCode) && (
             <div className="rounded-[18px] p-5 bg-[#E7F1FF] border border-[#5B8DEF]/30 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#0A0D27] uppercase">
@@ -156,7 +160,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
 
           {/* Content Blocks */}
           <div className="space-y-5 text-[15.5px] leading-[1.8] text-[#212121]/85">
-            {post.contentBlocks.map((block, idx) => {
+            {(canRead ? post.contentBlocks : post.contentBlocks.slice(0, 2)).map((block, idx) => {
               if (block.type === 'heading') {
                 return (
                   <h2
@@ -241,6 +245,23 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose }) => 
               return <p key={idx}>{block.text}</p>;
             })}
           </div>
+
+          {!canRead && (
+            <div className="relative -mt-16 pt-16 bg-gradient-to-b from-transparent via-white/90 to-white">
+              <div className="rounded-[20px] border border-black/10 bg-[#F4F4F4] p-6 text-center space-y-3">
+                <span className="inline-flex w-10 h-10 rounded-full bg-[#18181b] text-[#FFFA64] items-center justify-center">
+                  <Lock className="w-4 h-4" />
+                </span>
+                <h3 className="text-[18px] font-black">余下内容需要「{tierInfo.label}」</h3>
+                <p className="text-[13.5px] text-[#64646b]">
+                  {session ? '开通对应会员后即可阅读全文，并获取随文提示词与风格码。' : '登录并开通会员后即可阅读全文。'}
+                </p>
+                <a href={session ? '#/pricing' : '#/login?next=/pricing'} onClick={onClose} className="ploy-btn-primary">
+                  {session ? '查看会员方案' : '登录 / 注册'}
+                </a>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Bottom Bar */}

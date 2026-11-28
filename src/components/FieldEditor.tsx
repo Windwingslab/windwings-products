@@ -1,0 +1,255 @@
+import React, { useState } from 'react';
+import { ArrowUp, ArrowDown, Trash2, Plus, ChevronDown, ChevronRight } from 'lucide-react';
+import { compressImageFile } from '../pages/admin/PostsEditor';
+
+/** 字段中文名 */
+const LABELS: Record<string, string> = {
+  brand: '品牌', name: '名称', tagline: '副名 / 标语', home: '首页', hero: '首屏', eyebrow: '小标签', title: '标题',
+  subtitle: '副标题', chips: '胶囊按钮', emoji: '图标', label: '文字', href: '链接', primaryCta: '主按钮',
+  secondaryCta: '次按钮', gallery: '视觉展台', badge: '角标', image: '图片', sref: '风格码', pillars: '四大板块',
+  items: '条目', tag: '标签', desc: '描述', workbench: '工作台', sliderBefore: '对比滑块 · 左侧文字',
+  sliderAfter: '对比滑块 · 右侧文字', sliderImage: '对比滑块 · 图片', daily: '每日更新区', linkLabel: '链接文字',
+  personas: '适合谁', pain: '痛点', outcome: '收获', path: '推荐方案', pricingTeaser: '价格入口', faq: '常见问题',
+  q: '问题', a: '回答', closing: '页尾收尾区', promptText: '引导语', promptLink: '引导链接', pages: '其他页面',
+  courses: '课程页', tools: '工具页', solo: '一人公司页', pricing: '价格页', comparison: '权益对比表',
+  feature: '权益', t199: '199 档', t998: '998 档', t3999: '3999 档', about: '关于页', role: '身份',
+  statementTitle: '自述标题', paragraphs: '自述段落', highlights: '要点', timeline: '履历', period: '时间段',
+  org: '机构', footer: '页脚', description: '简介', email: '邮箱', wechat: '微信', copyright: '版权文字',
+  id: 'ID（不可改）', shortTitle: '卡片标题（单行）', englishName: '英文名', category: '分类', summary: '简介',
+  coverImage: '封面图', features: '功能点', unlockTier: '解锁等级', unlockLabel: '解锁说明', directUrl: '直达链接',
+  isBaseThree: '属于 199 基础三件套', type: '类型', spec: '规格', priceLabel: '价格说明', previewCode: '预览代码',
+  price: '价格', featured: '标记为“最受欢迎”', ctaText: '按钮文字', purchaseUrl: '购买链接（托管平台）',
+};
+
+const ENUMS: Record<string, string[]> = {
+  unlockTier: ['free', 'tier199', 'tier998', 'tier3999'],
+  category: ['AI 效率工具', 'AE 视觉插件', '工作台系统'],
+  type: ['纹理素材', '风格码库', '提示词库', 'Notion 模板'],
+};
+
+/** 字数上限（超出时提示，防止标题断行） */
+const LIMITS: Record<string, number> = {
+  'home.hero.title': 12,
+  'home.hero.subtitle': 22,
+  'home.hero.eyebrow': 24,
+  'closing.title': 14,
+};
+function limitFor(path: string, key: string): number | undefined {
+  if (LIMITS[path]) return LIMITS[path];
+  if (key === 'title' || key === 'shortTitle') return 18;
+  return undefined;
+}
+
+const isImageKey = (k: string) => k === 'image' || k === 'coverImage' || k === 'sliderImage' || k.endsWith('Image');
+
+const inputCls =
+  'w-full bg-white border border-black/15 rounded-xl px-3 py-2 text-[13.5px] text-[#18181b] focus:outline-none focus:border-[#18181b]';
+
+function labelOf(key: string) {
+  return LABELS[key] || key;
+}
+
+function blankLike(sample: unknown): unknown {
+  if (typeof sample === 'string') return '';
+  if (typeof sample === 'number') return 0;
+  if (typeof sample === 'boolean') return false;
+  if (Array.isArray(sample)) return [];
+  if (sample && typeof sample === 'object') {
+    return Object.fromEntries(Object.entries(sample).map(([k, v]) => [k, k === 'id' ? `item-${Date.now().toString(36)}` : blankLike(v)]));
+  }
+  return '';
+}
+
+const ImageField: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => (
+  <div className="flex gap-3 items-start">
+    <div className="w-28 aspect-[16/10] rounded-lg overflow-hidden bg-[#F4F4F4] border border-black/10 shrink-0">
+      {value ? <img src={value} alt="" className="w-full h-full object-cover" /> : null}
+    </div>
+    <div className="flex-1 space-y-2">
+      <input className={inputCls} value={value.startsWith('data:') ? '（已上传本地图片）' : value} onChange={(e) => onChange(e.target.value)} placeholder="图片链接，或点下方上传" />
+      <input
+        type="file"
+        accept="image/*"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) onChange(await compressImageFile(f, 1400));
+        }}
+        className="text-[12px] file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-[#18181b] file:text-white file:text-[12px]"
+      />
+    </div>
+  </div>
+);
+
+const StringField: React.FC<{ k: string; path: string; value: string; onChange: (v: string) => void }> = ({ k, path, value, onChange }) => {
+  const limit = limitFor(path, k);
+  const over = limit !== undefined && value.length > limit;
+  const long = value.length > 40 || k === 'a' || k === 'desc' || k === 'summary' || k === 'description';
+  if (k === 'id') return <input className={`${inputCls} bg-[#F4F4F4]`} value={value} readOnly />;
+  if (ENUMS[k]) {
+    return (
+      <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+        {ENUMS[k].map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      {long ? (
+        <textarea rows={3} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+      {limit !== undefined && (
+        <div className={`text-[11px] font-mono ${over ? 'text-[#C0262D] font-bold' : 'text-[#64646b]'}`}>
+          {value.length}/{limit} 字{over ? ' · 超出建议长度，前台可能会断行' : ''}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <label className="block space-y-1.5">
+    <span className="text-[12px] font-bold text-[#64646b]">{label}</span>
+    {children}
+  </label>
+);
+
+function move<T>(arr: T[], i: number, d: -1 | 1): T[] {
+  const j = i + d;
+  if (j < 0 || j >= arr.length) return arr;
+  const next = [...arr];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
+
+const ListControls: React.FC<{ onUp: () => void; onDown: () => void; onRemove: () => void }> = ({ onUp, onDown, onRemove }) => (
+  <div className="flex items-center gap-1 shrink-0">
+    <button type="button" onClick={onUp} className="p-1.5 rounded-lg hover:bg-[#F4F4F4]" title="上移">
+      <ArrowUp className="w-3.5 h-3.5" />
+    </button>
+    <button type="button" onClick={onDown} className="p-1.5 rounded-lg hover:bg-[#F4F4F4]" title="下移">
+      <ArrowDown className="w-3.5 h-3.5" />
+    </button>
+    <button type="button" onClick={onRemove} className="p-1.5 rounded-lg hover:bg-[#FFE3E3] text-[#C0262D]" title="删除">
+      <Trash2 className="w-3.5 h-3.5" />
+    </button>
+  </div>
+);
+
+const ObjectItem: React.FC<{ value: Record<string, unknown>; path: string; index: number; onChange: (v: unknown) => void; controls: React.ReactNode }> = ({
+  value,
+  path,
+  index,
+  onChange,
+  controls,
+}) => {
+  const [open, setOpen] = useState(false);
+  const preview = Object.entries(value).find(([k, v]) => typeof v === 'string' && k !== 'id' && !isImageKey(k) && v)?.[1] as string | undefined;
+  return (
+    <div className="rounded-2xl border border-black/10 bg-white">
+      <div className="flex items-center gap-2 px-3 py-2">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="flex-1 flex items-center gap-2 text-left min-w-0">
+          {open ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
+          <span className="font-mono text-[11px] text-[#64646b]">#{index + 1}</span>
+          <span className="text-[13.5px] font-bold truncate">{preview || '（未填写）'}</span>
+        </button>
+        {controls}
+      </div>
+      {open && (
+        <div className="px-4 pb-4 pt-1 border-t border-black/[0.06]">
+          <FieldEditor value={value} path={path} onChange={onChange} />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const FieldEditor: React.FC<{ value: unknown; onChange: (v: unknown) => void; path?: string; fieldKey?: string }> = ({
+  value,
+  onChange,
+  path = '',
+  fieldKey = '',
+}) => {
+  if (typeof value === 'string') {
+    return isImageKey(fieldKey) ? (
+      <ImageField value={value} onChange={onChange} />
+    ) : (
+      <StringField k={fieldKey} path={path} value={value} onChange={onChange} />
+    );
+  }
+  if (typeof value === 'number') {
+    return <input type="number" className={inputCls} value={value} onChange={(e) => onChange(Number(e.target.value))} />;
+  }
+  if (typeof value === 'boolean') {
+    return (
+      <input type="checkbox" className="w-5 h-5 accent-[#18181b]" checked={value} onChange={(e) => onChange(e.target.checked)} />
+    );
+  }
+  if (Array.isArray(value)) {
+    const sample = value[0];
+    const isObj = sample && typeof sample === 'object';
+    return (
+      <div className="space-y-2">
+        {value.map((item, i) => {
+          const controls = (
+            <ListControls
+              onUp={() => onChange(move(value, i, -1))}
+              onDown={() => onChange(move(value, i, 1))}
+              onRemove={() => onChange(value.filter((_, j) => j !== i))}
+            />
+          );
+          const setItem = (v: unknown) => onChange(value.map((x, j) => (j === i ? v : x)));
+          return isObj ? (
+            <ObjectItem key={i} value={item as Record<string, unknown>} path={path} index={i} onChange={setItem} controls={controls} />
+          ) : (
+            <div key={i} className="flex items-start gap-2">
+              <div className="flex-1">
+                <FieldEditor value={item} path={path} fieldKey={fieldKey} onChange={setItem} />
+              </div>
+              {controls}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => onChange([...value, sample !== undefined ? blankLike(sample) : ''])}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F4F4F4] hover:bg-[#FFFA64] text-[12.5px] font-bold"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          添加一项
+        </button>
+      </div>
+    );
+  }
+  if (value && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    return (
+      <div className="space-y-4">
+        {Object.entries(obj).map(([k, v]) => {
+          const childPath = path ? `${path}.${k}` : k;
+          const setChild = (nv: unknown) => onChange({ ...obj, [k]: nv });
+          const nested = (v && typeof v === 'object' && !Array.isArray(v)) || (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object');
+          if (nested) {
+            return (
+              <fieldset key={k} className="rounded-2xl border border-black/10 bg-[#FAFAFA] p-4 space-y-3">
+                <legend className="px-2 text-[13px] font-black">{labelOf(k)}</legend>
+                <FieldEditor value={v} path={childPath} fieldKey={k} onChange={setChild} />
+              </fieldset>
+            );
+          }
+          return (
+            <Row key={k} label={labelOf(k)}>
+              <FieldEditor value={v} path={childPath} fieldKey={k} onChange={setChild} />
+            </Row>
+          );
+        })}
+      </div>
+    );
+  }
+  return null;
+};

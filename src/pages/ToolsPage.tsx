@@ -42,15 +42,15 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({ cms }) => {
       <section className="max-w-4xl mx-auto text-center space-y-4">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-black/10 text-[12px] font-bold text-[#18181b] shadow-sm">
           <Wrench className="w-3.5 h-3.5 text-[#7CB518]" />
-          <span>TOOLS & ASSETS · 产品工具与素材资产专页</span>
+          <span>{cms.site.pages.tools.eyebrow}</span>
         </div>
 
         <h1 className="ploy-display-hero text-[32px] sm:text-[52px] sm:whitespace-nowrap">
-          自研效率工具插件 × 高审美素材库
+          {cms.site.pages.tools.title}
         </h1>
 
         <p className="text-[15.5px] sm:text-[17px] text-[#64646b] max-w-2xl mx-auto">
-          点击即可直达我们研发的 AI 提示词中枢、爆款选题 Agent 与 AE 视觉脚本插件。
+          {cms.site.pages.tools.subtitle}
         </p>
 
         {/* Pill Filter Bar */}
@@ -165,7 +165,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({ cms }) => {
               纹理大师包 · 高审美风格码图鉴
             </h2>
           </div>
-          <a href="#/solo-company" className="ploy-btn-secondary !py-2.5 !px-5 !text-[13px]">
+          <a href="#/pricing" className="ploy-btn-secondary !py-2.5 !px-5 !text-[13px]">
             <Sparkles className="w-3.5 h-3.5" />
             <span>开通会员打包解锁全部资产</span>
           </a>

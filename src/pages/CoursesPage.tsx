@@ -63,25 +63,22 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
       <section className="max-w-4xl mx-auto text-center space-y-4">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-black/10 text-[12px] font-bold text-[#18181b] shadow-sm">
           <BookOpen className="w-3.5 h-3.5 text-[#5B8DEF]" />
-          <span>CURRICULUM CENTER · 独立课程展示专页</span>
+          <span>{cms.site.pages.courses.eyebrow}</span>
         </div>
 
         <h1 className="ploy-display-hero text-[32px] sm:text-[52px] sm:whitespace-nowrap">
-          设计思维觉醒 × 每日更新实操课
+          {cms.site.pages.courses.title}
         </h1>
 
         <p className="text-[15.5px] sm:text-[17px] text-[#64646b] max-w-2xl mx-auto">
-          第一板块为《设计思维觉醒课》核心体系；第二板块为不断更新的《每日更新课》。
+          {cms.site.pages.courses.subtitle}
         </p>
 
         <div className="pt-1 flex flex-wrap justify-center gap-3">
-          <a href="#/solo-company" className="ploy-btn-primary">
+          <a href="#/pricing" className="ploy-btn-primary">
             <Sparkles className="w-4 h-4 text-[#FFFA64]" />
-            <span>开通 998/年 全课通会员</span>
+            <span>查看会员方案</span>
             <ArrowRight className="w-4 h-4" />
-          </a>
-          <a href="#/admin" className="ploy-btn-secondary">
-            <span>✍️ 去公众号后台更新每日课程</span>
           </a>
         </div>
       </section>

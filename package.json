@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
-    "deploy": "npm run build && touch dist/.nojekyll && cd dist && git init -b gh-pages && git add -A && git commit -m 'deploy: update GitHub Pages' && GIT_HTTP_VERSION=HTTP/1.1 git push -f https://github.com/Windwingslab/windwings-products.git gh-pages"
+    "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

@@ -2,14 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'FK Screamer';
-  src: url('https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/4b73ec13-fkscreamer.woff2')
-    format('woff2');
-  font-weight: 700 800;
-  font-style: normal;
-  font-display: swap;
-}
 
 :root {
   --ploy-background-primary: #f4f4f4;
@@ -37,7 +29,6 @@
   --line-2: rgba(24, 24, 27, 0.16);
   --font-heading: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
     'HarmonyOS Sans SC', 'Hiragino Sans GB', sans-serif;
-  --font-display-en: 'FK Screamer', 'Plus Jakarta Sans', sans-serif;
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC',
     'HarmonyOS Sans SC', 'Hiragino Sans GB', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -92,8 +83,8 @@ body {
 .ploy-display-hero {
   font-family: var(--font-heading);
   font-weight: 900;
-  line-height: 1.16;
-  letter-spacing: -0.035em;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
   color: var(--ploy-text-primary);
   font-feature-settings: 'palt' 1;
 }
@@ -107,11 +98,6 @@ body {
   font-feature-settings: 'palt' 1;
 }
 
-.font-screamer {
-  font-family: var(--font-display-en);
-  letter-spacing: 0.01em;
-  line-height: 0.9;
-}
 
 /* —— Ploy Signature Buttons (Spring Scale Cubic-Bezier) —— */
 .ploy-btn-primary {
@@ -465,3 +451,23 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* —— V0.9 新增动效 —— */
+@keyframes orbFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-10px) scale(1.03); }
+}
+.orb-float { animation: orbFloat 5.5s ease-in-out infinite; }
+
+@keyframes chipPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.chip-pop { animation: chipPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@keyframes fadeIn {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.reveal-card { animation: revealGlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }

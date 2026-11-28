@@ -2,10 +2,16 @@ import React, { useEffect, useState } from 'react';
 import {
   SiteCmsDatabase,
   ArticlePost,
-  loadCmsDatabase,
-  saveCmsDatabase,
-  resetCmsDatabase,
+  INITIAL_CMS_DB,
+  fetchPublishedDb,
+  loadDraft,
+  saveDraft,
+  clearDraft,
+  isPreviewMode,
+  setPreviewMode,
 } from './content/siteCmsData';
+import { getSession, track, MemberUser } from './services/store';
+import { getHashPath } from './services/route';
 import { Header } from './components/Header';
 import { FooterCTA } from './components/FooterCTA';
 import { ArticleModal } from './components/ArticleModal';
@@ -13,97 +19,106 @@ import { HomePage } from './pages/HomePage';
 import { CoursesPage } from './pages/CoursesPage';
 import { ToolsPage } from './pages/ToolsPage';
 import { SoloCompanyPage } from './pages/SoloCompanyPage';
+import { PricingPage } from './pages/PricingPage';
 import { AboutPage } from './pages/AboutPage';
+import { LoginPage } from './pages/LoginPage';
+import { MemberPage } from './pages/MemberPage';
 import { AdminPage } from './pages/AdminPage';
 
-function parseHashPath(hash: string): string {
-  const cleaned = hash.replace(/^#/, '') || '/';
-  const [pathPart] = cleaned.split('?');
-  return pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
-}
-
 export const App: React.FC = () => {
-  const [currentPath, setCurrentPath] = useState<string>(() =>
-    parseHashPath(window.location.hash)
-  );
-  const [cms, setCms] = useState<SiteCmsDatabase>(() => loadCmsDatabase());
-  const [activeModalPost, setActiveModalPost] = useState<ArticlePost | null>(
-    null
-  );
+  const [path, setPath] = useState(() => getHashPath());
+  const [routeKey, setRouteKey] = useState(0);
+  const [published, setPublished] = useState<SiteCmsDatabase>(INITIAL_CMS_DB);
+  const [draft, setDraft] = useState<SiteCmsDatabase | null>(() => loadDraft());
+  const [preview, setPreview] = useState(() => isPreviewMode());
+  const [session, setSession] = useState<MemberUser | null>(() => getSession());
+  const [modalPost, setModalPost] = useState<ArticlePost | null>(null);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      setCurrentPath(parseHashPath(window.location.hash));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    fetchPublishedDb().then((db) => db && setPublished(db));
+    const onHash = () => {
+      setPath(getHashPath());
+      setRouteKey((k) => k + 1);
+      window.scrollTo({ top: 0 });
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    const onSession = () => setSession(getSession());
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('fry-session', onSession);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('fry-session', onSession);
+    };
   }, []);
 
-  // Also check if remote cms-data.json on GitHub Pages has newer content when no local edits exist
   useEffect(() => {
-    const hasLocalCustom = localStorage.getItem('windwings_fengrenyuan_cms_v3');
-    if (hasLocalCustom) return;
-    fetch('./cms-data.json', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((remoteDb: SiteCmsDatabase | null) => {
-        if (remoteDb && Array.isArray(remoteDb.posts)) {
-          setCms(remoteDb);
-        }
-      })
-      .catch(() => {
-        // Fallback to bundled INITIAL_CMS_DB
-      });
-  }, []);
+    if (!path.startsWith('/admin')) track('page_view', path);
+  }, [path, routeKey]);
 
-  const handleUpdateCms = (nextDb: SiteCmsDatabase) => {
-    setCms(nextDb);
-    saveCmsDatabase(nextDb);
-  };
+  const isAdmin = path.startsWith('/admin');
+  const working = draft ?? published;
+  const cms = preview && draft ? draft : published;
 
-  const handleResetCms = () => {
-    const initial = resetCmsDatabase();
-    setCms(initial);
+  const updateDraft = (db: SiteCmsDatabase) => {
+    setDraft(db);
+    saveDraft(db);
   };
 
   const renderPage = () => {
-    if (currentPath.startsWith('/courses')) {
-      return <CoursesPage cms={cms} onSelectPost={setActiveModalPost} />;
-    }
-    if (currentPath.startsWith('/tools')) {
-      return <ToolsPage cms={cms} />;
-    }
-    if (currentPath.startsWith('/solo-company')) {
-      return <SoloCompanyPage cms={cms} onSelectPost={setActiveModalPost} />;
-    }
-    if (currentPath.startsWith('/about')) {
-      return <AboutPage reviewMode={false} />;
-    }
-    if (currentPath.startsWith('/admin')) {
+    if (isAdmin) {
       return (
         <AdminPage
-          cms={cms}
-          onUpdateCms={handleUpdateCms}
-          onResetCms={handleResetCms}
-          onPreviewPost={setActiveModalPost}
+          draft={working}
+          published={published}
+          onUpdateDraft={updateDraft}
+          onPublished={(db) => {
+            setPublished(db);
+            updateDraft(db);
+          }}
+          onDiscardDraft={() => {
+            clearDraft();
+            setDraft(null);
+          }}
+          previewMode={preview}
+          onTogglePreview={() => {
+            setPreviewMode(!preview);
+            setPreview(!preview);
+          }}
+          onPreviewPost={setModalPost}
         />
       );
     }
-    return <HomePage cms={cms} onSelectPost={setActiveModalPost} />;
+    if (path.startsWith('/courses')) return <CoursesPage cms={cms} onSelectPost={setModalPost} />;
+    if (path.startsWith('/tools')) return <ToolsPage cms={cms} />;
+    if (path.startsWith('/solo-company')) return <SoloCompanyPage cms={cms} onSelectPost={setModalPost} />;
+    if (path.startsWith('/pricing')) return <PricingPage key={routeKey} cms={cms} session={session} />;
+    if (path.startsWith('/about')) return <AboutPage site={cms.site} />;
+    if (path.startsWith('/login')) return <LoginPage key={routeKey} brandName={cms.site.brand.name} />;
+    if (path.startsWith('/me')) return <MemberPage cms={cms} session={session} />;
+    return <HomePage cms={cms} onSelectPost={setModalPost} />;
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-ink text-text">
-      <Header currentPath={currentPath} />
-
+    <div className="min-h-screen flex flex-col">
+      <Header currentPath={path} brandName={cms.site.brand.name} brandTagline={cms.site.brand.tagline} session={session} />
       <main className="flex-1">{renderPage()}</main>
-
-      <FooterCTA />
-
-      <ArticleModal
-        post={activeModalPost}
-        onClose={() => setActiveModalPost(null)}
-      />
+      {!isAdmin && <FooterCTA site={cms.site} />}
+      <ArticleModal post={modalPost} onClose={() => setModalPost(null)} session={session} />
+      {preview && draft && !isAdmin && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#18181b] text-white text-[13px] font-bold shadow-xl">
+          <span className="w-2 h-2 rounded-full bg-[#FF8A00]" />
+          正在预览未发布的草稿（仅本机可见）
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewMode(false);
+              setPreview(false);
+            }}
+            className="px-3 py-1 rounded-full bg-white text-[#18181b] text-[12px]"
+          >
+            退出预览
+          </button>
+        </div>
+      )}
     </div>
   );
 };

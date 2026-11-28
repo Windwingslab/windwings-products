@@ -34,7 +34,6 @@ export default {
       },
       fontFamily: {
         heading: [
-          '"FK Screamer"',
           'Geist',
           '"PingFang SC"',
           '"HarmonyOS Sans SC"',
