@@ -13,6 +13,7 @@ import {
   apiAdminLogout,
   apiAdminMe,
   apiAdminSaveCms,
+  apiAdminSaveSite,
   getApiBase,
   isBackendOnline,
   probeBackend,
@@ -301,10 +302,30 @@ const AdminShell: React.FC<AdminPageProps & { online: boolean; adminName: string
   };
 
   return (
-    <div className="pt-[96px] sm:pt-[104px] pb-16 px-3 sm:px-6">
-      <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5">
-        {/* 侧栏 */}
-        <aside className="lg:sticky lg:top-[96px] self-start rounded-[22px] bg-white border border-black/[0.08] p-3 space-y-4">
+    <div className="pt-[88px] sm:pt-[104px] pb-16 px-3 sm:px-6">
+      <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-4 sm:gap-5">
+        {/* 手机端横向快捷导航（外出用手机也能日更与核销订单） */}
+        <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12.5px] font-bold ${
+                  tab === t.id ? 'bg-[#18181b] text-[#FFFA64]' : 'bg-white border border-black/10 text-[#18181b]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 桌面侧栏 */}
+        <aside className="hidden lg:block lg:sticky lg:top-[96px] self-start rounded-[22px] bg-white border border-black/[0.08] p-3 space-y-4">
           <div className="px-2 pt-1">
             <div className="text-[15px] font-black">风人院后台</div>
             <div className="text-[11.5px] text-[#64646b] flex items-center gap-1.5 mt-0.5">
@@ -389,9 +410,31 @@ const AdminShell: React.FC<AdminPageProps & { online: boolean; adminName: string
               <div className="rounded-[18px] bg-white border border-black/[0.08] p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-[19px] font-black">{current.label}</h2>
-                  <a href={`#${current.route}`} target="_blank" rel="noreferrer" className="text-[12.5px] font-bold inline-flex items-center gap-1 text-[#5B8DEF]">
-                    在前台查看 <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <div className="flex items-center gap-2">
+                    {online && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={async () => {
+                          setSaving(true);
+                          try {
+                            await apiAdminSaveSite({ site: draft.site });
+                            onPublished(draft);
+                            setSaveToast('站点文案已秒级同步到线上！');
+                            setTimeout(() => setSaveToast(''), 3500);
+                          } finally {
+                            setSaving(false);
+                          }
+                        }}
+                        className="px-3.5 py-1.5 rounded-full bg-[#18181b] text-[#FFFA64] text-[12px] font-bold"
+                      >
+                        立即保存本页文案
+                      </button>
+                    )}
+                    <a href={`#${current.route}`} target="_blank" rel="noreferrer" className="text-[12.5px] font-bold inline-flex items-center gap-1 text-[#5B8DEF]">
+                      在前台查看 <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
                 </div>
                 <p className="text-[12.5px] text-[#64646b] bg-[#F4F4F4] rounded-xl px-3 py-2">
                   修改会自动保存为草稿。打开顶部「前台显示草稿预览」可先核对版式，确认后点右上角发布按钮立即生效。
@@ -405,7 +448,9 @@ const AdminShell: React.FC<AdminPageProps & { online: boolean; adminName: string
             </div>
           )}
 
-          {tab === 'posts' && <PostsEditor cms={draft} onUpdateCms={onUpdateDraft} onPreviewPost={onPreviewPost} />}
+          {tab === 'posts' && (
+            <PostsEditor cms={draft} onUpdateCms={onUpdateDraft} onSyncPublished={onPublished} onPreviewPost={onPreviewPost} />
+          )}
 
           {tab === 'catalog' && (
             <div className="rounded-[18px] bg-white border border-black/[0.08] p-5 sm:p-6 space-y-5">

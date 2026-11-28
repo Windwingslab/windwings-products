@@ -5,7 +5,8 @@ RUN npm ci
 COPY . .
 ARG VITE_API_BASE=""
 ENV VITE_API_BASE=$VITE_API_BASE
-RUN npm run build
+ENV VITE_DEPLOY_TARGET=root
+RUN npm run build:cloud
 
 FROM node:22-alpine AS runner
 WORKDIR /app

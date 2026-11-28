@@ -80,12 +80,21 @@ export const App: React.FC = () => {
     const onSession = () => {
       void refreshAuth();
     };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && isBackendOnline() && !getHashPath().startsWith('/admin')) {
+        void apiFetchPublicCms()
+          .then((remoteCms) => active && setPublished(normalizeDb(remoteCms)))
+          .catch(() => {});
+      }
+    };
     window.addEventListener('hashchange', onHash);
     window.addEventListener('fry-session', onSession);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       active = false;
       window.removeEventListener('hashchange', onHash);
       window.removeEventListener('fry-session', onSession);
+      document.removeEventListener('visibilitychange', onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

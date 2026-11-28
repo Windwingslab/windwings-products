@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUp, ArrowDown, Trash2, Plus, ChevronDown, ChevronRight } from 'lucide-react';
 import { compressImageFile } from '../pages/admin/PostsEditor';
+import { apiAdminUploadMediaFile, isBackendOnline, resolveApiUrl } from '../services/api';
 
 /** 字段中文名 */
 const LABELS: Record<string, string> = {
@@ -82,25 +83,45 @@ function blankLike(sample: unknown): unknown {
   return '';
 }
 
-const ImageField: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => (
-  <div className="flex gap-3 items-start">
-    <div className="w-28 aspect-[16/10] rounded-lg overflow-hidden bg-[#F4F4F4] border border-black/10 shrink-0">
-      {value ? <img src={value} alt="" className="w-full h-full object-cover" /> : null}
+const ImageField: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex gap-3 items-start">
+      <div className="w-28 aspect-[16/10] rounded-lg overflow-hidden bg-[#F4F4F4] border border-black/10 shrink-0">
+        {value ? <img src={value.startsWith('/api/') ? resolveApiUrl(value) : value} alt="" className="w-full h-full object-cover" /> : null}
+      </div>
+      <div className="flex-1 space-y-2">
+        <input className={inputCls} value={value.startsWith('data:') ? '（已上传本地图片）' : value} onChange={(e) => onChange(e.target.value)} placeholder="图片链接，或点下方上传" />
+        <div className="flex items-center gap-2">
+          <input
+            type="file"
+            accept="image/*"
+            disabled={busy}
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              if (isBackendOnline()) {
+                setBusy(true);
+                try {
+                  const res = await apiAdminUploadMediaFile(f, { kind: 'image', accessTier: 'free' });
+                  onChange(res.previewUrl);
+                } catch {
+                  onChange(await compressImageFile(f, 1400));
+                } finally {
+                  setBusy(false);
+                }
+              } else {
+                onChange(await compressImageFile(f, 1400));
+              }
+            }}
+            className="text-[12px] file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-[#18181b] file:text-white file:text-[12px]"
+          />
+          {busy && <span className="text-[11.5px] font-bold text-[#5B8DEF]">上传云端中…</span>}
+        </div>
+      </div>
     </div>
-    <div className="flex-1 space-y-2">
-      <input className={inputCls} value={value.startsWith('data:') ? '（已上传本地图片）' : value} onChange={(e) => onChange(e.target.value)} placeholder="图片链接，或点下方上传" />
-      <input
-        type="file"
-        accept="image/*"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (f) onChange(await compressImageFile(f, 1400));
-        }}
-        className="text-[12px] file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-[#18181b] file:text-white file:text-[12px]"
-      />
-    </div>
-  </div>
-);
+  );
+};
 
 const StringField: React.FC<{ k: string; path: string; value: string; onChange: (v: string) => void }> = ({ k, path, value, onChange }) => {
   const limit = limitFor(path, k);

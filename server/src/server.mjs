@@ -915,6 +915,48 @@ export function createAppServer(configOverrides = {}) {
           return sendJson(res, 200, { ok: true, updatedAt: new Date().toISOString() });
         }
 
+        // Single-section site/catalog save (faster & safer than full overwrite)
+        if (method === 'PUT' && pathname === '/api/admin/site') {
+          const body = await readJsonBody(req, 10 * 1024 * 1024);
+          if (body.site) setSetting(db, 'site', body.site);
+          if (Array.isArray(body.membershipTiers)) setSetting(db, 'membershipTiers', body.membershipTiers);
+          if (Array.isArray(body.tools)) setSetting(db, 'tools', body.tools);
+          if (Array.isArray(body.assets)) setSetting(db, 'assets', body.assets);
+          if (body.legalDocs) setSetting(db, 'legalDocs', body.legalDocs);
+          writeAudit(admin.id, 'save_site', 'site_settings', { keys: Object.keys(body) }, ip);
+          return sendJson(res, 200, { ok: true, updatedAt: new Date().toISOString() });
+        }
+
+        // Single-post create / update / delete (for fast daily publishing with draft/published status)
+        if (method === 'POST' && pathname === '/api/admin/posts') {
+          const body = await readJsonBody(req, 10 * 1024 * 1024);
+          const post = { ...body, id: body.id || uid('post') };
+          const minOrder = db.prepare('SELECT MIN(sort_order) as m FROM posts').get()?.m ?? 0;
+          upsertPost(db, post, minOrder - 1);
+          const saved = signPostMedia(rowToPost(db.prepare('SELECT * FROM posts WHERE id = ?').get(post.id)), `admin:${admin.id}`);
+          writeAudit(admin.id, 'create_post', post.id, { title: post.title, status: post.status }, ip);
+          return sendJson(res, 200, { ok: true, post: saved });
+        }
+
+        const singlePostMatch = pathname.match(/^\/api\/admin\/posts\/([^/]+)$/);
+        if (method === 'PUT' && singlePostMatch) {
+          const postId = decodeURIComponent(singlePostMatch[1]);
+          const body = await readJsonBody(req, 10 * 1024 * 1024);
+          const existing = db.prepare('SELECT sort_order FROM posts WHERE id = ?').get(postId);
+          const minOrder = db.prepare('SELECT MIN(sort_order) as m FROM posts').get()?.m ?? 0;
+          upsertPost(db, { ...body, id: postId }, existing ? existing.sort_order : minOrder - 1);
+          const saved = signPostMedia(rowToPost(db.prepare('SELECT * FROM posts WHERE id = ?').get(postId)), `admin:${admin.id}`);
+          writeAudit(admin.id, 'update_post', postId, { title: saved.title, status: saved.status }, ip);
+          return sendJson(res, 200, { ok: true, post: saved });
+        }
+
+        if (method === 'DELETE' && singlePostMatch) {
+          const postId = decodeURIComponent(singlePostMatch[1]);
+          db.prepare('DELETE FROM posts WHERE id = ?').run(postId);
+          writeAudit(admin.id, 'delete_post', postId, {}, ip);
+          return sendJson(res, 200, { ok: true });
+        }
+
         // Media library list
         if (method === 'GET' && pathname === '/api/admin/media') {
           const rows = db.prepare('SELECT * FROM media_assets ORDER BY created_at DESC').all();

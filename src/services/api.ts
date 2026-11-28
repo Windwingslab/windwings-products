@@ -200,6 +200,21 @@ export const apiAdminGetCms = () => reqJson<SiteCmsDatabase>('/api/admin/cms');
 export const apiAdminSaveCms = (db: SiteCmsDatabase) =>
   reqJson<{ ok: boolean; updatedAt: string }>('/api/admin/cms', { method: 'PUT', body: JSON.stringify(db) });
 
+export const apiAdminSaveSite = (payload: Partial<Pick<SiteCmsDatabase, 'site' | 'membershipTiers' | 'tools' | 'assets' | 'legalDocs'>>) =>
+  reqJson<{ ok: boolean; updatedAt: string }>('/api/admin/site', { method: 'PUT', body: JSON.stringify(payload) });
+
+export const apiAdminCreatePost = (post: ArticlePost) =>
+  reqJson<{ ok: boolean; post: ArticlePost }>('/api/admin/posts', { method: 'POST', body: JSON.stringify(post) });
+
+export const apiAdminUpdatePost = (postId: string, post: ArticlePost) =>
+  reqJson<{ ok: boolean; post: ArticlePost }>(`/api/admin/posts/${encodeURIComponent(postId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(post),
+  });
+
+export const apiAdminDeletePost = (postId: string) =>
+  reqJson<{ ok: boolean }>(`/api/admin/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+
 // —— Admin Media & Large Video Streaming Upload ——
 export interface MediaAssetItem {
   id: string;

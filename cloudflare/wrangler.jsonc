@@ -1,0 +1,53 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fengrenyuan-app",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // 同域同时托管前端静态包与 /api/* 加密后端，彻底避免 iOS Safari / 微信浏览器跨站 Cookie 拦截
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/media/*"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fengrenyuan-db",
+      "database_id": "REPLACE_WITH_D1_ID"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "fengrenyuan-media"
+    }
+  ],
+  "vars": {
+    "DEPLOY_REGION": "global-cloudflare",
+    "ALLOWED_ORIGINS": "https://windwingslab.github.io,http://localhost:5175,http://127.0.0.1:5175",
+    "PAYMENT_MODE": "wecom_manual",
+    "WECOM_CONTACT": "windwingslab",
+    "ADMIN_USERNAME": "admin",
+    "SMS_DRIVER": "console",
+    "RISK_MAX_UNLOCKS_PER_HOUR": "15",
+    "RISK_MAX_UNLOCKS_PER_DAY": "40",
+    "VIDEO_TICKET_TTL_SEC": "300",
+    "REFUND_WINDOW_DAYS": "7"
+  }
+  // 敏感密钥绝不写入配置文件，部署时通过以下命令注入：
+  //   npx wrangler secret put SESSION_SECRET
+  //   npx wrangler secret put ADMIN_PASSWORD
+}

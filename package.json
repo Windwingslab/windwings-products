@@ -8,7 +8,9 @@
     "server": "node server/src/index.mjs",
     "dev:all": "node server/src/index.mjs & vite",
     "test:security": "node --test server/test/security.test.mjs",
+    "test:worker": "node --test cloudflare/test/worker.test.mjs",
     "build": "tsc -b && vite build",
+    "build:cloud": "VITE_DEPLOY_TARGET=root tsc -b && VITE_DEPLOY_TARGET=root vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "deploy": "bash scripts/deploy.sh"

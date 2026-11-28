@@ -5,7 +5,16 @@ import {
   AccessTier,
   TIER_LABELS,
 } from '../../content/siteCmsData';
-import { apiAdminUploadMediaFile, isBackendOnline, resolveApiUrl } from '../../services/api';
+import {
+  apiAdminDeletePost,
+  apiAdminListMedia,
+  apiAdminSaveSite,
+  apiAdminUpdatePost,
+  apiAdminUploadMediaFile,
+  isBackendOnline,
+  MediaAssetItem,
+  resolveApiUrl,
+} from '../../services/api';
 import { probeVideoDuration } from './MediaLibraryPanel';
 import {
   Plus,
@@ -22,15 +31,20 @@ import {
   ArrowDown,
   Lock,
   UploadCloud,
+  Send,
+  Save,
+  FolderOpen,
+  X,
 } from 'lucide-react';
 
 interface PostsEditorProps {
   cms: SiteCmsDatabase;
   onUpdateCms: (next: SiteCmsDatabase) => void;
+  onSyncPublished?: (next: SiteCmsDatabase) => void;
   onPreviewPost: (post: ArticlePost) => void;
 }
 
-/** Compress an uploaded image file into a clean data URL so it can be embedded in posts */
+/** Compress an uploaded image file into a clean data URL fallback for offline static mode */
 export async function compressImageFile(file: File, maxWidth = 1200): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -60,35 +74,53 @@ export async function compressImageFile(file: File, maxWidth = 1200): Promise<st
 export const PostsEditor: React.FC<PostsEditorProps> = ({
   cms,
   onUpdateCms,
+  onSyncPublished,
   onPreviewPost,
 }) => {
   const online = isBackendOnline();
-  const [activeTab, setActiveTab] = useState<
-    'daily_topic' | 'daily_course' | 'awakening_course' | 'membership'
-  >('daily_topic');
+  const [activeTab, setActiveTab] = useState<'daily_topic' | 'daily_course' | 'awakening_course' | 'membership'>('daily_topic');
 
-  const filteredPosts = cms.posts.filter((p) =>
-    activeTab === 'membership' ? false : p.category === activeTab
-  );
-
-  const [selectedPostId, setSelectedPostId] = useState<string>(
-    filteredPosts[0]?.id || cms.posts[0]?.id || ''
-  );
-
+  const filteredPosts = cms.posts.filter((p) => (activeTab === 'membership' ? false : p.category === activeTab));
+  const [selectedPostId, setSelectedPostId] = useState<string>(filteredPosts[0]?.id || cms.posts[0]?.id || '');
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const [savingPost, setSavingPost] = useState(false);
 
-  const currentPost =
-    cms.posts.find((p) => p.id === selectedPostId) || filteredPosts[0];
+  // 媒体库弹窗选择器状态
+  const [pickerState, setPickerState] = useState<{
+    open: boolean;
+    kind: 'video' | 'image';
+    onPick: (asset: MediaAssetItem) => void;
+  } | null>(null);
+  const [pickerItems, setPickerItems] = useState<MediaAssetItem[]>([]);
+  const [pickerLoading, setPickerLoading] = useState(false);
+
+  const currentPost = cms.posts.find((p) => p.id === selectedPostId) || filteredPosts[0];
 
   const showMessage = (text: string, isError = false) => {
     setToast({ text, isError });
     setTimeout(() => setToast(null), 5000);
   };
 
-  const handleSwitchCategory = (
-    cat: 'daily_topic' | 'daily_course' | 'awakening_course' | 'membership'
-  ) => {
+  const openMediaPicker = async (kind: 'video' | 'image', onPick: (asset: MediaAssetItem) => void) => {
+    if (!online) {
+      showMessage('连接加密后端后可直接从云端媒体库点选已上传的视频和图片。', true);
+      return;
+    }
+    setPickerState({ open: true, kind, onPick });
+    setPickerLoading(true);
+    try {
+      const res = await apiAdminListMedia();
+      setPickerItems((res.items || []).filter((i) => i.kind === kind && i.status === 'ready'));
+    } catch (err) {
+      showMessage(err instanceof Error ? err.message : '读取媒体库失败', true);
+      setPickerState(null);
+    } finally {
+      setPickerLoading(false);
+    }
+  };
+
+  const handleSwitchCategory = (cat: 'daily_topic' | 'daily_course' | 'awakening_course' | 'membership') => {
     setActiveTab(cat);
     if (cat !== 'membership') {
       const first = cms.posts.find((p) => p.category === cat);
@@ -133,6 +165,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
       styleRefCode: '',
       readMinutes: 8,
       previewBlockCount: 1,
+      status: 'draft',
       contentBlocks: [
         { type: 'heading', text: '一、核心拆解要点' },
         {
@@ -145,7 +178,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
     onUpdateCms({ ...cms, updatedAt: today, posts: [newPost, ...cms.posts] });
     setActiveTab(category);
     setSelectedPostId(newPost.id);
-    showMessage('已新建图文 / 视频课程草稿，右侧可实时编辑并预览！');
+    showMessage('已新建草稿（访客暂不可见），写完点「发布上线本篇」即可 1 秒全网同步！');
   };
 
   const handleUpdateCurrentPost = (patch: Partial<ArticlePost>) => {
@@ -154,14 +187,76 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
     onUpdateCms({ ...cms, updatedAt: new Date().toISOString().slice(0, 10), posts: nextPosts });
   };
 
-  const handleDeleteCurrentPost = () => {
+  /** 单篇立即保存为草稿或直接发布上线（访客刷新 1 秒看到） */
+  const handleSaveSinglePost = async (targetStatus: 'draft' | 'published') => {
+    if (!currentPost) return;
+    const updatedPost: ArticlePost = { ...currentPost, status: targetStatus };
+    const nextPosts = cms.posts.map((p) => (p.id === currentPost.id ? updatedPost : p));
+    const nextDb: SiteCmsDatabase = { ...cms, updatedAt: new Date().toISOString().slice(0, 10), posts: nextPosts };
+    onUpdateCms(nextDb);
+
+    if (!online) {
+      showMessage(targetStatus === 'published' ? '已更新本地草稿。连接云端后端后点此按钮即可 1 秒全网发布！' : '已存为本地草稿。');
+      return;
+    }
+
+    setSavingPost(true);
+    try {
+      const res = await apiAdminUpdatePost(updatedPost.id, updatedPost);
+      const syncedPosts = nextPosts.map((p) => (p.id === updatedPost.id ? { ...updatedPost, ...res.post } : p));
+      const syncedDb = { ...nextDb, posts: syncedPosts };
+      onUpdateCms(syncedDb);
+      if (onSyncPublished) onSyncPublished(syncedDb);
+      showMessage(
+        targetStatus === 'published'
+          ? `✓ 《${updatedPost.title}》已实时发布上线！别人刷新网站 1 秒就能看到。`
+          : `✓ 《${updatedPost.title}》已保存为云端草稿（访客不可见）。`
+      );
+    } catch (err) {
+      showMessage(err instanceof Error ? err.message : '保存失败', true);
+    } finally {
+      setSavingPost(false);
+    }
+  };
+
+  const handleSaveTiersDirect = async () => {
+    if (!online) {
+      showMessage('已修改本地草稿。连接云端后端后点击即可立即全网生效。');
+      return;
+    }
+    setSavingPost(true);
+    try {
+      await apiAdminSaveSite({ membershipTiers: cms.membershipTiers });
+      if (onSyncPublished) onSyncPublished(cms);
+      showMessage('✓ 会员价格与活动划线价已实时更新上线！');
+    } catch (err) {
+      showMessage(err instanceof Error ? err.message : '保存失败', true);
+    } finally {
+      setSavingPost(false);
+    }
+  };
+
+  const handleDeleteCurrentPost = async () => {
     if (!currentPost) return;
     if (!window.confirm(`确定要删除《${currentPost.title}》吗？`)) return;
-    const nextPosts = cms.posts.filter((p) => p.id !== currentPost.id);
-    onUpdateCms({ ...cms, posts: nextPosts });
+    const deletedId = currentPost.id;
+    const nextPosts = cms.posts.filter((p) => p.id !== deletedId);
+    const nextDb = { ...cms, posts: nextPosts };
+    onUpdateCms(nextDb);
     const remaining = nextPosts.filter((p) => p.category === currentPost.category);
     setSelectedPostId(remaining[0]?.id || nextPosts[0]?.id || '');
-    showMessage('已删除该篇内容。');
+
+    if (online) {
+      try {
+        await apiAdminDeletePost(deletedId);
+        if (onSyncPublished) onSyncPublished(nextDb);
+        showMessage('✓ 已从云端数据库删除该篇内容。');
+      } catch (err) {
+        showMessage(err instanceof Error ? err.message : '删除失败', true);
+      }
+    } else {
+      showMessage('已删除该篇内容。');
+    }
   };
 
   const handleAddBlock = (type: ArticlePost['contentBlocks'][number]['type']) => {
@@ -172,15 +267,11 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
         : type === 'quote'
         ? { type: 'quote', text: '在这里输入高亮金句或核心结论。' }
         : type === 'prompt_box'
-        ? {
-            type: 'prompt_box',
-            text: '今日配套高审美提示词 / 风格码：',
-            code: 'Cinematic dark visual, volumetric ember light --ar 16:9',
-          }
+        ? { type: 'prompt_box', text: '今日配套高审美提示词 / 风格码：', code: 'Cinematic dark visual, volumetric ember light --ar 16:9' }
         : type === 'bullet_list'
         ? { type: 'bullet_list', items: ['要点 1：输入具体执行步骤', '要点 2：输入具体执行步骤'] }
         : type === 'image'
-        ? { type: 'image', imageUrl: '', caption: '配图说明（可上传本地图片或粘贴图片链接）' }
+        ? { type: 'image', imageUrl: '', caption: '配图说明（可上传本地图片或从媒体库选择）' }
         : type === 'video'
         ? { type: 'video', assetId: '', videoUrl: '', caption: '课程实操视频（加密防盗链播放）' }
         : { type: 'paragraph', text: '在这里输入正文内容...' };
@@ -190,8 +281,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
 
   const handleUpdateBlock = (index: number, patch: Partial<ArticlePost['contentBlocks'][number]>) => {
     if (!currentPost) return;
-    const nextBlocks = currentPost.contentBlocks.map((b, i) => (i === index ? { ...b, ...patch } : b));
-    handleUpdateCurrentPost({ contentBlocks: nextBlocks });
+    handleUpdateCurrentPost({ contentBlocks: currentPost.contentBlocks.map((b, i) => (i === index ? { ...b, ...patch } : b)) });
   };
 
   const handleMoveBlock = (index: number, direction: -1 | 1) => {
@@ -209,17 +299,22 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
     handleUpdateCurrentPost({ contentBlocks: currentPost.contentBlocks.filter((_, i) => i !== index) });
   };
 
+  const uploadImageSmart = async (file: File): Promise<string> => {
+    if (online) {
+      const uploaded = await apiAdminUploadMediaFile(file, { kind: 'image', accessTier: 'free' });
+      return uploaded.previewUrl;
+    }
+    return compressImageFile(file);
+  };
+
   const uploadVideoForPost = async (file: File, targetBlockIndex?: number) => {
     if (!currentPost) return;
     if (!online) {
       const localUrl = URL.createObjectURL(file);
       const durationSec = await probeVideoDuration(file);
-      if (targetBlockIndex !== undefined) {
-        handleUpdateBlock(targetBlockIndex, { videoUrl: localUrl, durationSec });
-      } else {
-        handleUpdateCurrentPost({ videoUrl: localUrl, videoDuration: durationSec, hasVideo: true });
-      }
-      showMessage('当前为静态预览模式：已加载本地临时视频预览。正式上传加密视频请连接阿里云/Cloudflare 后端。', true);
+      if (targetBlockIndex !== undefined) handleUpdateBlock(targetBlockIndex, { videoUrl: localUrl, durationSec });
+      else handleUpdateCurrentPost({ videoUrl: localUrl, videoDuration: durationSec, hasVideo: true });
+      showMessage('当前为静态预览模式：已加载本地临时视频预览。正式上传加密视频请连接云端后端。', true);
       return;
     }
 
@@ -232,11 +327,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
         (pct) => setUploadPct(pct)
       );
       if (targetBlockIndex !== undefined) {
-        handleUpdateBlock(targetBlockIndex, {
-          assetId: uploaded.assetId,
-          videoUrl: uploaded.previewUrl,
-          durationSec: uploaded.durationSec,
-        });
+        handleUpdateBlock(targetBlockIndex, { assetId: uploaded.assetId, videoUrl: uploaded.previewUrl, durationSec: uploaded.durationSec });
       } else {
         handleUpdateCurrentPost({
           videoAssetId: uploaded.assetId,
@@ -245,7 +336,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
           hasVideo: true,
         });
       }
-      showMessage(`加密视频上传成功（${file.name}），已绑定防盗链与动态水印播放！`);
+      showMessage(`✓ 加密视频上传成功（${file.name}），别忘了点击右上角「发布上线本篇」同步给访客！`);
     } catch (err) {
       showMessage(err instanceof Error ? err.message : '视频上传失败', true);
     } finally {
@@ -272,9 +363,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
         {/* —— LEFT COLUMN: Category & Post List —— */}
         <aside className="lg:col-span-3 surface-card rounded-[20px] p-4 space-y-4">
           <div className="space-y-1.5">
-            <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase block px-1">
-              1. 选择发布栏目
-            </span>
+            <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase block px-1">1. 选择发布栏目</span>
             {[
               { id: 'daily_topic' as const, label: '🔥 今日热门选题灵感', count: cms.posts.filter((p) => p.category === 'daily_topic').length },
               { id: 'daily_course' as const, label: '📅 每日更新实操课', count: cms.posts.filter((p) => p.category === 'daily_course').length },
@@ -314,6 +403,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                 </span>
                 {filteredPosts.map((post) => {
                   const active = currentPost?.id === post.id;
+                  const isDraft = post.status === 'draft';
                   return (
                     <button
                       key={post.id}
@@ -325,7 +415,10 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                     >
                       <div className="flex items-center justify-between text-[10px] font-mono">
                         <span className="font-bold text-[#18181b]">{post.date}</span>
-                        <span>{TIER_LABELS[post.accessTier].label}</span>
+                        <div className="flex items-center gap-1">
+                          {isDraft && <span className="px-1.5 py-0.5 rounded bg-black/10 text-[#18181b] font-bold">草稿</span>}
+                          <span>{TIER_LABELS[post.accessTier].label}</span>
+                        </div>
                       </div>
                       <p className="text-[13px] font-bold text-[#18181b] line-clamp-2 leading-snug">{post.title}</p>
                       {(post.hasVideo || post.videoAssetId || post.videoUrl) && (
@@ -345,13 +438,17 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
         <section className="lg:col-span-6 surface-card rounded-[20px] p-5 sm:p-7 space-y-6">
           {activeTab === 'membership' ? (
             <div className="space-y-6">
-              <div className="border-b border-[var(--line)] pb-4">
-                <span className="font-mono text-[10px] text-[#5B8DEF] font-bold uppercase">
-                  MEMBERSHIP PRICING & PROMO CONFIG // 会员价格与活动划线价随时可改
-                </span>
-                <h2 className="text-[20px] font-black text-[#18181b] mt-1">
-                  编辑三档会员价格、活动原价与权益（支持随时做限时特惠）
-                </h2>
+              <div className="border-b border-[var(--line)] pb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="font-mono text-[10px] text-[#5B8DEF] font-bold uppercase">
+                    MEMBERSHIP PRICING & PROMO CONFIG // 随时做限时特惠
+                  </span>
+                  <h2 className="text-[20px] font-black text-[#18181b] mt-1">编辑三档会员价格、活动原价与权益</h2>
+                </div>
+                <button type="button" disabled={savingPost} onClick={() => void handleSaveTiersDirect()} className="ploy-btn-primary !py-2.5 !px-5 !text-[13px]">
+                  <Send className="w-3.5 h-3.5" />
+                  {savingPost ? '保存中…' : '立即上线新价格'}
+                </button>
               </div>
 
               {cms.membershipTiers.map((tier, tIdx) => (
@@ -382,7 +479,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                       />
                     </label>
                     <label className="space-y-1 text-[12px]">
-                      <span className="text-[#64646b] font-bold">活动角标（如 限时特惠 / 永久有效）</span>
+                      <span className="text-[#64646b] font-bold">活动角标</span>
                       <input
                         type="text"
                         value={tier.promoBadge || ''}
@@ -395,7 +492,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <label className="space-y-1 text-[12px]">
                       <span className="text-[#64646b] font-bold">现价 (元)</span>
                       <input
@@ -409,7 +506,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                       />
                     </label>
                     <label className="space-y-1 text-[12px]">
-                      <span className="text-[#64646b] font-bold">划线原价 (选填)</span>
+                      <span className="text-[#64646b] font-bold">划线原价</span>
                       <input
                         type="text"
                         value={tier.originalPrice || ''}
@@ -470,24 +567,44 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
             </div>
           ) : currentPost ? (
             <div className="space-y-5">
-              {/* Top Bar */}
+              {/* Top Bar with Single-Post Draft / Publish Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--line)]">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-[#18181b]" />
-                  <span className="font-mono text-[11px] font-bold text-[#5B8DEF]">正在编辑：{currentPost.issueNumber}</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${currentPost.status === 'draft' ? 'bg-[#FFE7C2] text-[#8A4B00]' : 'bg-[#D1F48C] text-[#273416]'}`}>
+                    {currentPost.status === 'draft' ? '草稿（未公开）' : '已发布上线'}
+                  </span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onPreviewPost(currentPost)}
-                    className="px-3 py-1.5 rounded-full bg-[#F4F4F4] border border-black/15 text-[#18181b] text-[12px] font-bold inline-flex items-center gap-1.5 hover:bg-[#18181b] hover:text-white transition-colors"
+                    disabled={savingPost}
+                    onClick={() => void handleSaveSinglePost('draft')}
+                    className="px-3 py-1.5 rounded-full bg-[#F4F4F4] border border-black/15 text-[#18181b] text-[12px] font-bold inline-flex items-center gap-1 hover:bg-[#EAEAEA]"
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>全屏预览</span>
+                    <Save className="w-3.5 h-3.5" />
+                    <span>存草稿</span>
                   </button>
                   <button
                     type="button"
-                    onClick={handleDeleteCurrentPost}
+                    disabled={savingPost}
+                    onClick={() => void handleSaveSinglePost('published')}
+                    className="px-3.5 py-1.5 rounded-full bg-[#18181b] text-[#FFFA64] text-[12px] font-black inline-flex items-center gap-1.5 hover:scale-[1.02] transition-transform disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{savingPost ? '同步中…' : '发布上线本篇'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPreviewPost(currentPost)}
+                    className="px-3 py-1.5 rounded-full bg-white border border-black/15 text-[#18181b] text-[12px] font-bold inline-flex items-center gap-1"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>预览</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteCurrentPost()}
                     className="p-1.5 rounded-full bg-[#F4F4F4] text-[#64646b] hover:text-[#C0262D]"
                     title="删除本篇内容"
                   >
@@ -546,7 +663,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
               {currentPost.accessTier !== 'free' && (
                 <div className="rounded-xl bg-[#E7F1FF] border border-[#5B8DEF]/30 px-4 py-2.5 text-[12px] text-[#0A0D27] flex items-center gap-2">
                   <Lock className="w-4 h-4 shrink-0 text-[#5B8DEF]" />
-                  <span>服务端强加密已生效：非付费访客在网络抓包与源码中只能拿到前 {currentPost.previewBlockCount ?? 1} 段试读，其余正文、提示词与视频直链均不返回。</span>
+                  <span>服务端强加密已生效：非付费访客抓包与源码中最多只能看到前 {currentPost.previewBlockCount ?? 1} 段试读，其余正文、提示词与视频直链均不返回。</span>
                 </div>
               )}
 
@@ -586,9 +703,9 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                       className="w-full bg-[#F4F4F4] border border-black/15 rounded-lg px-3 py-2"
                     />
                   </label>
-                  <label className="space-y-1">
-                    <span className="text-[#64646b] font-bold">封面配图</span>
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-1">
+                    <span className="text-[#64646b] font-bold block">封面配图（直传对象存储或从媒体库点选）</span>
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="file"
                         accept="image/*"
@@ -596,22 +713,29 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                           const file = e.target.files?.[0];
                           if (!file) return;
                           try {
-                            const dataUrl = await compressImageFile(file);
-                            handleUpdateCurrentPost({ coverImage: dataUrl });
-                            showMessage('封面图已更新！');
+                            const url = await uploadImageSmart(file);
+                            handleUpdateCurrentPost({ coverImage: url });
+                            showMessage('✓ 封面图已上传！');
                           } catch (err) {
                             showMessage(String(err), true);
                           }
                         }}
-                        className="text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#18181b] file:text-white file:font-bold"
+                        className="text-[11px] max-w-[175px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#18181b] file:text-white file:font-bold"
                       />
+                      <button
+                        type="button"
+                        onClick={() => void openMediaPicker('image', (asset) => handleUpdateCurrentPost({ coverImage: asset.previewUrl }))}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#F4F4F4] border border-black/10 text-[11px] font-bold inline-flex items-center gap-1"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5" /> 选图
+                      </button>
                       {currentPost.coverImage && (
-                        <button type="button" onClick={() => handleUpdateCurrentPost({ coverImage: undefined })} className="text-[11px] text-[#C0262D] font-bold shrink-0">
+                        <button type="button" onClick={() => handleUpdateCurrentPost({ coverImage: undefined })} className="text-[11px] text-[#C0262D] font-bold">
                           清除
                         </button>
                       )}
                     </div>
-                  </label>
+                  </div>
                 </div>
               </div>
 
@@ -620,7 +744,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-[11px] font-bold text-[#FFFA64] inline-flex items-center gap-1.5">
                     <Video className="w-4 h-4" />
-                    课程主视频（支持直接上传 MP4 / WebM / MOV · 加密签名防盗链 + 浮动水印）
+                    课程主视频（直传 MP4 / WebM / MOV 或从媒体库点选）
                   </span>
                   {(currentPost.videoAssetId || currentPost.videoUrl) && (
                     <button
@@ -633,10 +757,10 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <label className="px-4 py-2 rounded-full bg-[#FFFA64] text-[#18181b] text-[12.5px] font-black cursor-pointer inline-flex items-center gap-1.5 hover:scale-[1.02] transition-transform">
                     <UploadCloud className="w-4 h-4" />
-                    <span>{uploadPct !== null ? `上传中 ${uploadPct}%` : '上传课程视频文件'}</span>
+                    <span>{uploadPct !== null ? `上传中 ${uploadPct}%` : '上传新视频'}</span>
                     <input
                       type="file"
                       accept="video/mp4,video/webm,video/quicktime"
@@ -649,13 +773,25 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                       }}
                     />
                   </label>
-                  <input
-                    type="text"
-                    value={currentPost.videoAssetId || ''}
-                    onChange={(e) => handleUpdateCurrentPost({ videoAssetId: e.target.value || undefined, hasVideo: Boolean(e.target.value || currentPost.videoUrl) })}
-                    placeholder="或粘贴媒体库视频 ID (vid_...)"
-                    className="flex-1 min-w-[180px] bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-[12px] font-mono text-white placeholder:text-white/40"
-                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void openMediaPicker('video', (asset) =>
+                        handleUpdateCurrentPost({
+                          videoAssetId: asset.id,
+                          videoUrl: asset.previewUrl,
+                          videoDuration: asset.durationSec,
+                          hasVideo: true,
+                        })
+                      )
+                    }
+                    className="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-[12px] font-bold inline-flex items-center gap-1.5"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" /> 从媒体库选择
+                  </button>
+                  {currentPost.videoAssetId && (
+                    <span className="font-mono text-[11px] text-white/60">已绑定：{currentPost.videoAssetId}</span>
+                  )}
                 </div>
 
                 {uploadPct !== null && (
@@ -665,19 +801,14 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                 )}
 
                 {currentPost.videoUrl && (
-                  <video
-                    src={resolveApiUrl(currentPost.videoUrl)}
-                    controls
-                    controlsList="nodownload"
-                    className="w-full max-h-56 rounded-xl bg-black border border-white/15"
-                  />
+                  <video src={resolveApiUrl(currentPost.videoUrl)} controls controlsList="nodownload" className="w-full max-h-56 rounded-xl bg-black border border-white/15" />
                 )}
               </div>
 
               {/* Prompt & StyleRef Box */}
               <div className="p-4 rounded-xl bg-[#FFFCC2]/60 border border-black/10 space-y-3">
                 <span className="font-mono text-[11px] font-bold text-[#441F16] uppercase block">
-                  🎨 随文附赠：高审美提示词 & Midjourney 风格码（付费文章由服务端校验后下发，复制计入防白嫖消费日志）
+                  🎨 随文附赠：高审美提示词 & Midjourney 风格码（付费文章由服务端校验后下发）
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
                   <label className="space-y-1 sm:col-span-1">
@@ -706,7 +837,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
               {/* Content Blocks Toolbar */}
               <div className="space-y-3">
                 <span className="font-mono text-[11px] font-bold text-[#5B8DEF] uppercase block">
-                  正文图文与视频积木（第 1 块可用于免费试读钩子，其余受付费墙加密保护）
+                  正文图文与视频积木（点击添加，写完点顶部「发布上线本篇」）
                 </span>
 
                 <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-[#F4F4F4] border border-black/10">
@@ -788,11 +919,18 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                               onChange={async (e) => {
                                 const file = e.target.files?.[0];
                                 if (!file) return;
-                                const dataUrl = await compressImageFile(file);
-                                handleUpdateBlock(bIdx, { imageUrl: dataUrl });
+                                const url = await uploadImageSmart(file);
+                                handleUpdateBlock(bIdx, { imageUrl: url });
                               }}
                               className="text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-[#18181b] file:text-white"
                             />
+                            <button
+                              type="button"
+                              onClick={() => void openMediaPicker('image', (asset) => handleUpdateBlock(bIdx, { imageUrl: asset.previewUrl }))}
+                              className="px-2.5 py-1 rounded-lg bg-white border border-black/15 text-[11px] font-bold inline-flex items-center gap-1"
+                            >
+                              <FolderOpen className="w-3.5 h-3.5" /> 媒体库
+                            </button>
                             <input
                               type="text"
                               value={block.imageUrl || ''}
@@ -801,7 +939,9 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                               className="flex-1 bg-white border border-black/15 rounded-lg px-3 py-1.5 text-[12px]"
                             />
                           </div>
-                          {block.imageUrl && <img src={block.imageUrl} alt="预览" className="max-h-40 rounded-lg border border-black/10" />}
+                          {block.imageUrl && (
+                            <img src={block.imageUrl.startsWith('/api/') ? resolveApiUrl(block.imageUrl) : block.imageUrl} alt="预览" className="max-h-40 rounded-lg border border-black/10" />
+                          )}
                           <input
                             type="text"
                             value={block.caption || ''}
@@ -827,17 +967,20 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                                 }}
                               />
                             </label>
-                            <input
-                              type="text"
-                              value={block.assetId || ''}
-                              onChange={(e) => handleUpdateBlock(bIdx, { assetId: e.target.value })}
-                              placeholder="媒体库视频 ID (vid_...)"
-                              className="flex-1 bg-white border border-black/15 rounded-lg px-3 py-1.5 text-[12px] font-mono"
-                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void openMediaPicker('video', (asset) =>
+                                  handleUpdateBlock(bIdx, { assetId: asset.id, videoUrl: asset.previewUrl, durationSec: asset.durationSec })
+                                )
+                              }
+                              className="px-3 py-1.5 rounded-lg bg-white border border-black/15 text-[12px] font-bold inline-flex items-center gap-1"
+                            >
+                              <FolderOpen className="w-3.5 h-3.5" /> 从媒体库选
+                            </button>
+                            {block.assetId && <span className="font-mono text-[11px] text-[#64646b]">{block.assetId}</span>}
                           </div>
-                          {block.videoUrl && (
-                            <video src={resolveApiUrl(block.videoUrl)} controls controlsList="nodownload" className="w-full max-h-48 rounded-lg bg-black" />
-                          )}
+                          {block.videoUrl && <video src={resolveApiUrl(block.videoUrl)} controls controlsList="nodownload" className="w-full max-h-48 rounded-lg bg-black" />}
                           <input
                             type="text"
                             value={block.caption || ''}
@@ -867,20 +1010,21 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
           {currentPost && activeTab !== 'membership' && (
             <div className="surface-card rounded-[20px] p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
-                <span className="font-mono text-[10px] tracking-[0.12em] font-bold text-[#18181b] uppercase">
-                  手机卡片实时预览
-                </span>
+                <span className="font-mono text-[10px] tracking-[0.12em] font-bold text-[#18181b] uppercase">手机卡片实时预览</span>
                 <button type="button" onClick={() => onPreviewPost(currentPost)} className="text-[11px] font-bold text-[#5B8DEF] hover:underline">
                   点开正文 →
                 </button>
               </div>
 
-              <div
-                onClick={() => onPreviewPost(currentPost)}
-                className="rounded-xl overflow-hidden border border-black/10 bg-white cursor-pointer"
-              >
+              <div onClick={() => onPreviewPost(currentPost)} className="rounded-xl overflow-hidden border border-black/10 bg-white cursor-pointer">
                 <div className="relative aspect-[16/10] bg-[#18181b]">
-                  {currentPost.coverImage && <img src={currentPost.coverImage} alt={currentPost.title} className="w-full h-full object-cover" />}
+                  {currentPost.coverImage && (
+                    <img
+                      src={currentPost.coverImage.startsWith('/api/') ? resolveApiUrl(currentPost.coverImage) : currentPost.coverImage}
+                      alt={currentPost.title}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                   <span className={`absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] border ${TIER_LABELS[currentPost.accessTier].colorClass}`}>
                     {TIER_LABELS[currentPost.accessTier].label}
                   </span>
@@ -898,6 +1042,53 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
           )}
         </aside>
       </div>
+
+      {/* 媒体库一键选择弹窗 */}
+      {pickerState?.open && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPickerState(null)}>
+          <div className="w-full max-w-2xl bg-white rounded-[24px] p-6 shadow-2xl space-y-4 max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-black">从云端媒体库选择{pickerState.kind === 'video' ? '加密视频' : '图片'}</h3>
+              <button type="button" onClick={() => setPickerState(null)} className="p-1.5 rounded-full hover:bg-[#F4F4F4]">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {pickerLoading && <div className="col-span-full py-10 text-center text-[#64646b]">正在读取云端媒体库…</div>}
+              {!pickerLoading &&
+                pickerItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      pickerState.onPick(item);
+                      setPickerState(null);
+                      showMessage(`已选中：${item.filename}`);
+                    }}
+                    className="rounded-xl border border-black/10 hover:border-[#18181b] overflow-hidden text-left bg-[#F4F4F4] transition-all"
+                  >
+                    <div className="aspect-[16/10] bg-[#18181b] flex items-center justify-center overflow-hidden">
+                      {item.kind === 'image' ? (
+                        <img src={resolveApiUrl(item.previewUrl)} alt={item.filename} className="w-full h-full object-cover" />
+                      ) : (
+                        <Video className="w-8 h-8 text-[#FFFA64]" />
+                      )}
+                    </div>
+                    <div className="p-2.5">
+                      <div className="text-[12px] font-bold truncate">{item.filename}</div>
+                      <div className="text-[10.5px] font-mono text-[#64646b]">{item.createdAt.slice(0, 10)}</div>
+                    </div>
+                  </button>
+                ))}
+              {!pickerLoading && pickerItems.length === 0 && (
+                <div className="col-span-full py-10 text-center text-[13px] text-[#64646b]">
+                  媒体库还没有已上传的{pickerState.kind === 'video' ? '视频' : '图片'}，可直接使用左侧「上传」按钮直接上传。
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
