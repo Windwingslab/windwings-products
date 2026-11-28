@@ -1,11 +1,15 @@
 /**
  * 风人院后端 API 客户端
- * 支持同域部署（阿里云 ECS Nginx 反代 /api）或独立 API 域名（VITE_API_BASE / 后台配置）。
- * 若当前处于 GitHub Pages 纯静态预览模式，自动探测后端不可达并平滑回退静态展示模式。
+ * - 本地开发（localhost/127.0.0.1）或阿里云同域部署：默认使用同域 /api
+ * - GitHub Pages（windwingslab.github.io）：默认自动直连已部署的 Cloudflare D1 实时后端
+ * - 后台「风控与安全」支持随时自定义切换阿里云 / Cloudflare API 域名
  */
 import { ArticlePost, SiteCmsDatabase } from '../content/siteCmsData';
 
 export const API_BASE_STORAGE_KEY = 'fry_api_base';
+const DEFAULT_CLOUD_API_BASE = 'https://fengrenyuan-api.windwings-fry.workers.dev';
+const USER_BEARER_KEY = 'fry_user_bearer';
+const ADMIN_BEARER_KEY = 'fry_admin_bearer';
 
 export interface BackendHealth {
   online: boolean;
@@ -27,7 +31,22 @@ let cachedHealth: BackendHealth | null = null;
 export function getApiBase(): string {
   const custom = typeof window !== 'undefined' ? localStorage.getItem(API_BASE_STORAGE_KEY) : '';
   const envBase = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE || '';
-  return (custom || envBase || '').replace(/\/$/, '');
+  if (custom) return custom.replace(/\/$/, '');
+  if (envBase) return envBase.replace(/\/$/, '');
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) {
+    return DEFAULT_CLOUD_API_BASE;
+  }
+  return '';
+}
+
+function isCrossOriginApi(): boolean {
+  const base = getApiBase();
+  if (!base || typeof window === 'undefined') return false;
+  try {
+    return new URL(base).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
 }
 
 export function setApiBase(base: string) {
@@ -47,7 +66,7 @@ export async function probeBackend(force = false): Promise<BackendHealth> {
   if (cachedHealth && !force) return cachedHealth;
   const base = getApiBase();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 2200);
+  const timer = setTimeout(() => ctrl.abort(), 5000);
   try {
     const res = await fetch(`${base}/api/health`, {
       credentials: 'include',
@@ -91,9 +110,17 @@ export class ApiError extends Error {
   }
 }
 
+function authHeaderFor(path: string): Record<string, string> {
+  if (!isCrossOriginApi() || typeof window === 'undefined') return {};
+  const isAdmin = path.startsWith('/api/admin');
+  const token = sessionStorage.getItem(isAdmin ? ADMIN_BEARER_KEY : USER_BEARER_KEY);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function reqJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const url = resolveApiUrl(path);
   const headers: Record<string, string> = {
+    ...authHeaderFor(path),
     ...(init.body && typeof init.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
     ...(init.headers as Record<string, string> | undefined),
   };
@@ -121,13 +148,19 @@ export const apiSendSmsCode = (phone: string) =>
     body: JSON.stringify({ phone }),
   });
 
-export const apiLoginUser = (payload: { phone: string; code: string; nickname?: string; source?: string; anonId?: string; agreeTerms: boolean }) =>
-  reqJson<{ user: Record<string, unknown>; isNew: boolean }>('/api/auth/login', {
+export const apiLoginUser = async (payload: { phone: string; code: string; nickname?: string; source?: string; anonId?: string; agreeTerms: boolean }) => {
+  const res = await reqJson<{ user: Record<string, unknown>; isNew: boolean; token?: string }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  if (res.token && isCrossOriginApi()) sessionStorage.setItem(USER_BEARER_KEY, res.token);
+  return res;
+};
 
-export const apiLogoutUser = () => reqJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+export const apiLogoutUser = async () => {
+  sessionStorage.removeItem(USER_BEARER_KEY);
+  return reqJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+};
 
 export const apiFetchMe = () =>
   reqJson<{
@@ -178,13 +211,19 @@ export const apiPostEvent = (payload: { type: string; path: string; anonId: stri
   reqJson<{ ok: boolean }>('/api/events', { method: 'POST', body: JSON.stringify(payload) }).catch(() => ({ ok: false }));
 
 // —— Admin Auth ——
-export const apiAdminLogin = (username: string, password: string) =>
-  reqJson<{ admin: { id: string; username: string; role: string } }>('/api/admin/login', {
+export const apiAdminLogin = async (username: string, password: string) => {
+  const res = await reqJson<{ admin: { id: string; username: string; role: string }; token?: string }>('/api/admin/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   });
+  if (res.token && isCrossOriginApi()) sessionStorage.setItem(ADMIN_BEARER_KEY, res.token);
+  return res;
+};
 
-export const apiAdminLogout = () => reqJson<{ ok: boolean }>('/api/admin/logout', { method: 'POST' });
+export const apiAdminLogout = async () => {
+  sessionStorage.removeItem(ADMIN_BEARER_KEY);
+  return reqJson<{ ok: boolean }>('/api/admin/logout', { method: 'POST' });
+};
 
 export const apiAdminMe = () => reqJson<{ admin: { id: string; username: string; role: string } }>('/api/admin/me');
 
@@ -215,7 +254,7 @@ export const apiAdminUpdatePost = (postId: string, post: ArticlePost) =>
 export const apiAdminDeletePost = (postId: string) =>
   reqJson<{ ok: boolean }>(`/api/admin/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
 
-// —— Admin Media & Large Video Streaming Upload ——
+// —— Admin Media & Streaming Upload ——
 export interface MediaAssetItem {
   id: string;
   kind: 'image' | 'video';
@@ -265,7 +304,11 @@ export async function apiAdminUploadMediaFile(
   const uploadResponse = await new Promise<Record<string, unknown>>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(presign.method || 'PUT', targetUrl, true);
-    if (presign.driver === 'local') xhr.withCredentials = true;
+    if (presign.driver === 'local') {
+      xhr.withCredentials = true;
+      const bearer = isCrossOriginApi() ? sessionStorage.getItem(ADMIN_BEARER_KEY) : null;
+      if (bearer) xhr.setRequestHeader('Authorization', `Bearer ${bearer}`);
+    }
     xhr.setRequestHeader('Content-Type', file.type || (opts.kind === 'video' ? 'video/mp4' : 'image/jpeg'));
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) {
@@ -280,7 +323,12 @@ export async function apiAdminUploadMediaFile(
           resolve({});
         }
       } else {
-        reject(new Error(`上传失败 (HTTP ${xhr.status})`));
+        try {
+          const err = JSON.parse(xhr.responseText);
+          reject(new Error(err.error || `上传失败 (HTTP ${xhr.status})`));
+        } catch {
+          reject(new Error(`上传失败 (HTTP ${xhr.status})`));
+        }
       }
     };
     xhr.onerror = () => reject(new Error('网络中断，上传失败'));

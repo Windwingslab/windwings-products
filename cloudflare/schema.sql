@@ -47,6 +47,13 @@ CREATE TABLE IF NOT EXISTS media_assets (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS media_blobs (
+  asset_id TEXT NOT NULL,
+  chunk_idx INTEGER NOT NULL,
+  data_b64 TEXT NOT NULL,
+  PRIMARY KEY (asset_id, chunk_idx)
+);
+
 CREATE TABLE IF NOT EXISTS admins (
   id TEXT PRIMARY KEY,
   username TEXT UNIQUE NOT NULL,

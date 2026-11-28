@@ -5,6 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../worker.js';
+import {
+  INITIAL_SITE_CONTENT,
+  INITIAL_TIERS,
+  INITIAL_TOOLS,
+  INITIAL_ASSETS,
+  INITIAL_LEGAL_DOCS,
+  INITIAL_FULL_POSTS,
+} from '../../server/src/seed-data.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const schemaSql = fs.readFileSync(path.resolve(__dirname, '../schema.sql'), 'utf8');
@@ -13,6 +21,20 @@ const schemaSql = fs.readFileSync(path.resolve(__dirname, '../schema.sql'), 'utf
 function createMockD1() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(schemaSql);
+  const now = new Date().toISOString();
+  const ins = sqlite.prepare('INSERT INTO site_settings (key, value_json, updated_at) VALUES (?, ?, ?)');
+  ins.run('site', JSON.stringify(INITIAL_SITE_CONTENT), now);
+  ins.run('membershipTiers', JSON.stringify(INITIAL_TIERS), now);
+  ins.run('tools', JSON.stringify(INITIAL_TOOLS), now);
+  ins.run('assets', JSON.stringify(INITIAL_ASSETS), now);
+  ins.run('legalDocs', JSON.stringify(INITIAL_LEGAL_DOCS), now);
+  const insPost = sqlite.prepare(`
+    INSERT INTO posts (id, category, issue_number, date, title, subtitle, tags_json, access_tier, cover_gradient, cover_image, prompt_code, style_ref_code, read_minutes, content_blocks_json, preview_block_count, status, sort_order, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?)
+  `);
+  INITIAL_FULL_POSTS.forEach((p, i) => {
+    insPost.run(p.id, p.category, p.issueNumber, p.date, p.title, p.subtitle, JSON.stringify(p.tags || []), p.accessTier, p.coverGradient || '', p.coverImage || '', p.promptCode || '', p.styleRefCode || '', p.readMinutes || 5, JSON.stringify(p.contentBlocks || []), p.previewBlockCount ?? 1, i, now, now);
+  });
   return {
     close: () => sqlite.close(),
     prepare(sql) {

@@ -1,15 +1,8 @@
 /**
  * 风人院 · Cloudflare Workers + D1 + R2 全栈加密内容与会员 API
  * 与国内阿里云 Node 22 后端（server/src/server.mjs）100% 同接口、同表结构，支持随时无缝切换/双活。
+ * 注：所有站点文案与付费课程正文均存储于 Cloudflare D1 数据库，源码中零付费内容。
  */
-import {
-  INITIAL_LEGAL_DOCS,
-  INITIAL_SITE_CONTENT,
-  INITIAL_TIERS,
-  INITIAL_TOOLS,
-  INITIAL_ASSETS,
-  INITIAL_FULL_POSTS,
-} from './seed-data.mjs';
 
 const TIER_RANK = { free: 0, starter: 1, pro: 2, vip: 3 };
 const LEGACY_TIER_MAP = {
@@ -400,20 +393,6 @@ async function ensureSeeded(env) {
       .bind(uid('adm'), env.ADMIN_USERNAME || 'admin', hash, 'owner', new Date().toISOString())
       .run();
   }
-  const hasSite = await env.DB.prepare("SELECT key FROM site_settings WHERE key = 'site'").first();
-  if (!hasSite) {
-    await setSetting(env.DB, 'site', INITIAL_SITE_CONTENT);
-    await setSetting(env.DB, 'membershipTiers', INITIAL_TIERS);
-    await setSetting(env.DB, 'tools', INITIAL_TOOLS);
-    await setSetting(env.DB, 'assets', INITIAL_ASSETS);
-    await setSetting(env.DB, 'legalDocs', INITIAL_LEGAL_DOCS);
-  }
-  const postCnt = await env.DB.prepare('SELECT COUNT(*) as c FROM posts').first();
-  if (!postCnt || Number(postCnt.c) === 0) {
-    for (let i = 0; i < INITIAL_FULL_POSTS.length; i++) {
-      await upsertPost(env.DB, INITIAL_FULL_POSTS[i], i);
-    }
-  }
 }
 
 async function signPostMedia(env, post, userId, secret, ttlSec) {
@@ -494,7 +473,9 @@ async function getAuthUser(request, env, secret) {
 
 async function getAuthAdmin(request, env, secret) {
   const cookies = parseCookies(request);
-  const token = cookies.fry_admin_session;
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const token = cookies.fry_admin_session || bearer;
   const payload = await verifyToken(token, secret);
   if (!payload || payload.kind !== 'admin') return null;
   const row = await env.DB.prepare('SELECT id, username, role FROM admins WHERE id = ?').bind(payload.sub).first();
@@ -722,7 +703,7 @@ export async function handleApiRequest(request, env, ctx) {
         ok: true,
         mode: 'server',
         region: env.DEPLOY_REGION || 'global-cloudflare',
-        storageDriver: 'cloudflare-r2',
+        storageDriver: env.MEDIA_BUCKET ? 'cloudflare-r2' : 'cloudflare-d1-media',
         paymentMode: env.PAYMENT_MODE || 'wecom_manual',
         smsDriver: env.SMS_DRIVER || 'console',
         riskLimits: risk,
@@ -745,11 +726,11 @@ export async function handleApiRequest(request, env, ctx) {
       {
         schemaVersion: 5,
         updatedAt: new Date().toISOString().slice(0, 10),
-        site: await getSetting(env.DB, 'site', INITIAL_SITE_CONTENT),
-        membershipTiers: await getSetting(env.DB, 'membershipTiers', INITIAL_TIERS),
-        tools: await getSetting(env.DB, 'tools', INITIAL_TOOLS),
-        assets: await getSetting(env.DB, 'assets', INITIAL_ASSETS),
-        legalDocs: await getSetting(env.DB, 'legalDocs', INITIAL_LEGAL_DOCS),
+        site: await getSetting(env.DB, 'site', {}),
+        membershipTiers: await getSetting(env.DB, 'membershipTiers', []),
+        tools: await getSetting(env.DB, 'tools', []),
+        assets: await getSetting(env.DB, 'assets', []),
+        legalDocs: await getSetting(env.DB, 'legalDocs', {}),
         posts,
       },
       200,
@@ -812,7 +793,7 @@ export async function handleApiRequest(request, env, ctx) {
 
     const token = await signToken({ kind: 'user', sub: user.id }, secret, 86400 * 30);
     return jsonResp(
-      { user, isNew },
+      { user, isNew, ...(crossSite ? { token } : {}) },
       200,
       cors,
       { 'Set-Cookie': buildCookie('fry_user_session', token, { maxAge: 86400 * 30, crossSite }) }
@@ -936,7 +917,7 @@ export async function handleApiRequest(request, env, ctx) {
     const user = await getAuthUser(request, env, secret);
     if (!user) return jsonResp({ error: '请先登录' }, 401, cors);
     if (user.isFrozen) return jsonResp({ error: '账号已被冻结' }, 403, cors);
-    const tools = await getSetting(env.DB, 'tools', INITIAL_TOOLS);
+    const tools = await getSetting(env.DB, 'tools', []);
     const tool = tools.find((t) => t.id === toolId);
     if (!tool) return jsonResp({ error: '工具不存在' }, 404, cors);
     if (!userMeetsTier(user, tool.unlockTier)) return jsonResp({ error: '当前会员档位暂未解锁该工具', code: 'TIER_REQUIRED' }, 403, cors);
@@ -995,27 +976,67 @@ export async function handleApiRequest(request, env, ctx) {
     if (!asset) return jsonResp({ error: '媒体资源不存在' }, 404, cors);
 
     const rangeHeader = request.headers.get('Range');
-    const object = await env.MEDIA_BUCKET.get(asset.storage_key, rangeHeader ? { range: request.headers } : undefined);
-    if (!object) return jsonResp({ error: '存储对象不存在' }, 404, cors);
+    if (env.MEDIA_BUCKET && asset.storage_driver === 'cloudflare-r2') {
+      const object = await env.MEDIA_BUCKET.get(asset.storage_key, rangeHeader ? { range: request.headers } : undefined);
+      if (!object) return jsonResp({ error: '存储对象不存在' }, 404, cors);
 
+      const headers = new Headers(cors);
+      object.writeHttpMetadata(headers);
+      if (!headers.get('Content-Type')) headers.set('Content-Type', asset.mime_type || 'application/octet-stream');
+      headers.set('Accept-Ranges', 'bytes');
+      headers.set('Cache-Control', 'private, no-store, max-age=0');
+      headers.set('Content-Disposition', 'inline');
+      headers.set('X-Content-Type-Options', 'nosniff');
+
+      if (rangeHeader && object.range && 'offset' in object.range) {
+        const start = object.range.offset;
+        const len = object.range.length ?? (object.size - start);
+        const end = start + len - 1;
+        headers.set('Content-Range', `bytes ${start}-${end}/${object.size}`);
+        headers.set('Content-Length', String(len));
+        return new Response(object.body, { status: 206, headers });
+      }
+      headers.set('Content-Length', String(object.size));
+      return new Response(object.body, { status: 200, headers });
+    }
+
+    // D1 分片兜底存储（未开启 R2 前支持图片与短视频流式读取）
+    const chunks = (await env.DB.prepare('SELECT data_b64 FROM media_blobs WHERE asset_id = ? ORDER BY chunk_idx ASC').bind(assetId).all()).results || [];
+    if (!chunks.length) return jsonResp({ error: '存储对象不存在' }, 404, cors);
+    const arrays = chunks.map((c) => {
+      const bin = atob(c.data_b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    });
+    const total = arrays.reduce((s, a) => s + a.length, 0);
+    const full = new Uint8Array(total);
+    let offset = 0;
+    for (const a of arrays) {
+      full.set(a, offset);
+      offset += a.length;
+    }
     const headers = new Headers(cors);
-    object.writeHttpMetadata(headers);
-    if (!headers.get('Content-Type')) headers.set('Content-Type', asset.mime_type || 'application/octet-stream');
+    headers.set('Content-Type', asset.mime_type || 'application/octet-stream');
     headers.set('Accept-Ranges', 'bytes');
     headers.set('Cache-Control', 'private, no-store, max-age=0');
     headers.set('Content-Disposition', 'inline');
     headers.set('X-Content-Type-Options', 'nosniff');
-
-    if (rangeHeader && object.range && 'offset' in object.range) {
-      const start = object.range.offset;
-      const len = object.range.length ?? (object.size - start);
-      const end = start + len - 1;
-      headers.set('Content-Range', `bytes ${start}-${end}/${object.size}`);
-      headers.set('Content-Length', String(len));
-      return new Response(object.body, { status: 206, headers });
+    if (rangeHeader) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+      if (m) {
+        const start = m[1] ? Number(m[1]) : 0;
+        const end = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+        if (start < total && start <= end) {
+          const slice = full.subarray(start, end + 1);
+          headers.set('Content-Range', `bytes ${start}-${end}/${total}`);
+          headers.set('Content-Length', String(slice.length));
+          return new Response(slice, { status: 206, headers });
+        }
+      }
     }
-    headers.set('Content-Length', String(object.size));
-    return new Response(object.body, { status: 200, headers });
+    headers.set('Content-Length', String(total));
+    return new Response(full, { status: 200, headers });
   }
 
   // 7. Orders
@@ -1025,7 +1046,7 @@ export async function handleApiRequest(request, env, ctx) {
     const body = await readJson(request);
     if (!body.agreedTerms) return jsonResp({ error: '下单前必须勾选同意《虚拟商品防白嫖与退款规则》' }, 400, cors);
     const planId = normalizeTier(body.planId);
-    const tiers = await getSetting(env.DB, 'membershipTiers', INITIAL_TIERS);
+    const tiers = await getSetting(env.DB, 'membershipTiers', []);
     const tier = tiers.find((t) => normalizeTier(t.id) === planId);
     if (!tier) return jsonResp({ error: '无效的会员档位' }, 400, cors);
 
@@ -1100,7 +1121,7 @@ export async function handleApiRequest(request, env, ctx) {
     const token = await signToken({ kind: 'admin', sub: admin.id, role: admin.role }, secret, 12 * 3600);
     await writeAudit(admin.id, 'admin_login', admin.username, { ok: true });
     return jsonResp(
-      { admin: { id: admin.id, username: admin.username, role: admin.role } },
+      { admin: { id: admin.id, username: admin.username, role: admin.role }, ...(crossSite ? { token } : {}) },
       200,
       cors,
       { 'Set-Cookie': buildCookie('fry_admin_session', token, { maxAge: 12 * 3600, crossSite }) }
@@ -1141,11 +1162,11 @@ export async function handleApiRequest(request, env, ctx) {
         {
           schemaVersion: 5,
           updatedAt: new Date().toISOString().slice(0, 10),
-          site: await getSetting(env.DB, 'site', INITIAL_SITE_CONTENT),
-          membershipTiers: await getSetting(env.DB, 'membershipTiers', INITIAL_TIERS),
-          tools: await getSetting(env.DB, 'tools', INITIAL_TOOLS),
-          assets: await getSetting(env.DB, 'assets', INITIAL_ASSETS),
-          legalDocs: await getSetting(env.DB, 'legalDocs', INITIAL_LEGAL_DOCS),
+          site: await getSetting(env.DB, 'site', {}),
+          membershipTiers: await getSetting(env.DB, 'membershipTiers', []),
+          tools: await getSetting(env.DB, 'tools', []),
+          assets: await getSetting(env.DB, 'assets', []),
+          legalDocs: await getSetting(env.DB, 'legalDocs', {}),
           posts,
         },
         200,
@@ -1231,7 +1252,7 @@ export async function handleApiRequest(request, env, ctx) {
           previewUrl: a.status === 'ready' ? (await signMediaUrl(a.id, `admin:${admin.id}`, secret, 1800)).url : '',
         }))
       );
-      return jsonResp({ items, storageDriver: 'cloudflare-r2' }, 200, cors);
+      return jsonResp({ items, storageDriver: env.MEDIA_BUCKET ? 'cloudflare-r2' : 'cloudflare-d1-media' }, 200, cors);
     }
 
     if (method === 'POST' && pathname === '/api/admin/media/presign') {
@@ -1241,6 +1262,14 @@ export async function handleApiRequest(request, env, ctx) {
       if (!ALLOWED_MEDIA_MIMES.has(mimeType)) {
         return jsonResp({ error: `不支持的媒体格式：${mimeType}` }, 400, cors);
       }
+      const maxFallbackBytes = 12 * 1024 * 1024;
+      if (!env.MEDIA_BUCKET && Number(body.bytes || 0) > maxFallbackBytes) {
+        return jsonResp(
+          { error: '当前账号尚未在 Cloudflare 控制台开启 R2 大文件对象存储，临时媒体库单文件限 12MB；开启 R2（10GB 免费额度）或接入阿里云 OSS 后即可直传 2GB 课程大视频。' },
+          413,
+          cors
+        );
+      }
       const assetId = uid(kind === 'video' ? 'vid' : 'img');
       const filename = String(body.filename || `${assetId}.${kind === 'video' ? 'mp4' : 'jpg'}`);
       const extMatch = filename.match(/\.[a-zA-Z0-9]+$/);
@@ -1248,18 +1277,18 @@ export async function handleApiRequest(request, env, ctx) {
       const ym = new Date().toISOString().slice(0, 7);
       const storageKey = `${kind}s/${ym}/${assetId}${ext}`;
       const accessTier = normalizeTier(body.accessTier || (kind === 'video' ? 'pro' : 'free'));
+      const driverName = env.MEDIA_BUCKET ? 'cloudflare-r2' : 'cloudflare-d1-media';
 
       await env.DB.prepare(`
         INSERT INTO media_assets (
           id, kind, filename, mime_type, bytes, duration_sec, storage_driver, storage_key,
           access_tier, poster_url, status, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, 'cloudflare-r2', ?, ?, ?, 'uploading', ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uploading', ?)
       `)
-        .bind(assetId, kind, filename, mimeType, Number(body.bytes || 0), Number(body.durationSec || 0), storageKey, accessTier, String(body.posterUrl || ''), new Date().toISOString())
+        .bind(assetId, kind, filename, mimeType, Number(body.bytes || 0), Number(body.durationSec || 0), driverName, storageKey, accessTier, String(body.posterUrl || ''), new Date().toISOString())
         .run();
 
-      await writeAudit(admin.id, 'media_presign', assetId, { kind, filename, driver: 'cloudflare-r2' });
-      // 使用 Worker 流式直传接口写入绑定 R2（与前端 driver === 'local' 协议保持一致，自动携带 Cookie）
+      await writeAudit(admin.id, 'media_presign', assetId, { kind, filename, driver: driverName });
       return jsonResp(
         { assetId, driver: 'local', method: 'PUT', uploadUrl: `/api/admin/media/upload/${assetId}`, storageKey, headers: { 'Content-Type': mimeType } },
         200,
@@ -1272,11 +1301,27 @@ export async function handleApiRequest(request, env, ctx) {
       const assetId = decodeURIComponent(uploadMatch[1]);
       const asset = await env.DB.prepare('SELECT * FROM media_assets WHERE id = ?').bind(assetId).first();
       if (!asset) return jsonResp({ error: '上传任务不存在' }, 404, cors);
-      // 直接将 request.body 流式写入 R2，避免占用 Worker 内存
-      const uploadedObj = await env.MEDIA_BUCKET.put(asset.storage_key, request.body, {
-        httpMetadata: { contentType: asset.mime_type },
-      });
-      const finalBytes = uploadedObj?.size ?? asset.bytes ?? 0;
+      let finalBytes = 0;
+      if (env.MEDIA_BUCKET && asset.storage_driver === 'cloudflare-r2') {
+        const uploadedObj = await env.MEDIA_BUCKET.put(asset.storage_key, request.body, {
+          httpMetadata: { contentType: asset.mime_type },
+        });
+        finalBytes = uploadedObj?.size ?? asset.bytes ?? 0;
+      } else {
+        const buf = new Uint8Array(await request.arrayBuffer());
+        if (buf.length > 12 * 1024 * 1024) {
+          return jsonResp({ error: '未开启 R2 对象存储前单文件上限 12MB，开启 R2 后支持 2GB 视频。' }, 413, cors);
+        }
+        finalBytes = buf.length;
+        const CHUNK = 512 * 1024;
+        await env.DB.prepare('DELETE FROM media_blobs WHERE asset_id = ?').bind(assetId).run();
+        for (let idx = 0, off = 0; off < buf.length; idx++, off += CHUNK) {
+          const slice = buf.subarray(off, Math.min(off + CHUNK, buf.length));
+          let bin = '';
+          for (let i = 0; i < slice.length; i++) bin += String.fromCharCode(slice[i]);
+          await env.DB.prepare('INSERT INTO media_blobs (asset_id, chunk_idx, data_b64) VALUES (?, ?, ?)').bind(assetId, idx, btoa(bin)).run();
+        }
+      }
       await env.DB.prepare("UPDATE media_assets SET status = 'ready', bytes = ? WHERE id = ?").bind(finalBytes, assetId).run();
       const preview = await signMediaUrl(assetId, `admin:${admin.id}`, secret, 1800);
       await writeAudit(admin.id, 'media_uploaded', assetId, { bytes: finalBytes });
@@ -1295,7 +1340,11 @@ export async function handleApiRequest(request, env, ctx) {
       const assetId = decodeURIComponent(delMediaMatch[1]);
       const asset = await env.DB.prepare('SELECT * FROM media_assets WHERE id = ?').bind(assetId).first();
       if (asset) {
-        await env.MEDIA_BUCKET.delete(asset.storage_key);
+        if (env.MEDIA_BUCKET && asset.storage_driver === 'cloudflare-r2') {
+          await env.MEDIA_BUCKET.delete(asset.storage_key);
+        } else {
+          await env.DB.prepare('DELETE FROM media_blobs WHERE asset_id = ?').bind(assetId).run();
+        }
         await env.DB.prepare('DELETE FROM media_assets WHERE id = ?').bind(assetId).run();
         await writeAudit(admin.id, 'media_delete', assetId, { filename: asset.filename });
       }
@@ -1339,7 +1388,7 @@ export async function handleApiRequest(request, env, ctx) {
       const userId = decodeURIComponent(grantMatch[1]);
       const body = await readJson(request);
       const planId = normalizeTier(body.planId);
-      const tiers = await getSetting(env.DB, 'membershipTiers', INITIAL_TIERS);
+      const tiers = await getSetting(env.DB, 'membershipTiers', []);
       const tier = tiers.find((t) => normalizeTier(t.id) === planId);
       if (!tier) return jsonResp({ error: '无效档位' }, 400, cors);
       const amountCents = body.amount != null ? Math.round(Number(body.amount) * 100) : parsePriceYuan(tier.price);
