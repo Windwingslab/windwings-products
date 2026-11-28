@@ -18,7 +18,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({ cms }) => {
 
   const categories = [
     'ALL',
-    '199会员基础3件套',
+    '年费会员基础3件套',
     'AI 效率工具',
     'AE 视觉插件',
     '工作台系统',
@@ -26,7 +26,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({ cms }) => {
 
   const filteredTools = cms.tools.filter((tool) => {
     if (filter === 'ALL') return true;
-    if (filter === '199会员基础3件套') return Boolean(tool.isBaseThree);
+    if (filter === '年费会员基础3件套') return Boolean(tool.isBaseThree);
     return tool.category === filter;
   });
 

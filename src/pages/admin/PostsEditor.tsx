@@ -5,6 +5,8 @@ import {
   AccessTier,
   TIER_LABELS,
 } from '../../content/siteCmsData';
+import { apiAdminUploadMediaFile, isBackendOnline, resolveApiUrl } from '../../services/api';
+import { probeVideoDuration } from './MediaLibraryPanel';
 import {
   Plus,
   Trash2,
@@ -15,8 +17,11 @@ import {
   Terminal,
   List,
   Image as ImageIcon,
+  Video,
   ArrowUp,
   ArrowDown,
+  Lock,
+  UploadCloud,
 } from 'lucide-react';
 
 interface PostsEditorProps {
@@ -24,7 +29,6 @@ interface PostsEditorProps {
   onUpdateCms: (next: SiteCmsDatabase) => void;
   onPreviewPost: (post: ArticlePost) => void;
 }
-
 
 /** Compress an uploaded image file into a clean data URL so it can be embedded in posts */
 export async function compressImageFile(file: File, maxWidth = 1200): Promise<string> {
@@ -58,6 +62,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
   onUpdateCms,
   onPreviewPost,
 }) => {
+  const online = isBackendOnline();
   const [activeTab, setActiveTab] = useState<
     'daily_topic' | 'daily_course' | 'awakening_course' | 'membership'
   >('daily_topic');
@@ -70,9 +75,8 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
     filteredPosts[0]?.id || cms.posts[0]?.id || ''
   );
 
-  const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(
-    null
-  );
+  const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
 
   const currentPost =
     cms.posts.find((p) => p.id === selectedPostId) || filteredPosts[0];
@@ -93,24 +97,23 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
   };
 
   const handleCreatePost = () => {
-    const category =
-      activeTab === 'membership' ? 'daily_topic' : activeTab;
+    const category = activeTab === 'membership' ? 'daily_topic' : activeTab;
     const today = new Date().toISOString().slice(0, 10);
     const count = cms.posts.filter((p) => p.category === category).length + 1;
 
     const categoryMeta = {
       daily_topic: {
-        issuePrefix: `HOT TOPIC // ${today.slice(5).replace('-', '.')} 今日选题`,
-        defaultTitle: `【今日热门选题灵感】输入今日热点视觉话题标题`,
+        issuePrefix: `HOT TOPIC · ${today.slice(5).replace('-', '.')}`,
+        defaultTitle: '【今日热门选题】输入今日热点视觉话题标题',
         defaultTag: '今日热点选题',
       },
       daily_course: {
-        issuePrefix: `DAILY LESSON #0${40 + count}`,
-        defaultTitle: `【每日更新课 ${today.slice(5).replace('-', '.')}】输入今日实操课标题`,
+        issuePrefix: `DAILY · ${today.slice(5).replace('-', '.')}`,
+        defaultTitle: '【每日更新课】输入今日实操课标题',
         defaultTag: '每日更新课',
       },
       awakening_course: {
-        issuePrefix: `MODULE 0${count} // 觉醒课`,
+        issuePrefix: `MODULE 0${count} · 觉醒课`,
         defaultTitle: `《设计思维觉醒课》第 ${count} 讲：输入章节标题`,
         defaultTag: '设计思维觉醒课',
       },
@@ -124,45 +127,31 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
       title: categoryMeta.defaultTitle,
       subtitle: '在这里填写一句话核心摘要或痛点钩子，吸引访客点开阅读。',
       tags: [categoryMeta.defaultTag, '高审美风格码'],
-      accessTier: category === 'awakening_course' ? 'tier998' : 'free',
+      accessTier: category === 'awakening_course' ? 'pro' : 'free',
       coverGradient: 'linear-gradient(135deg, #26110A 0%, #FF5900 100%)',
-      promptCode:
-        'Editorial dark minimalist visual, deep charcoal background (#171819), vibrant ember accent (#FF5900) --ar 16:9 --stylize 350',
-      styleRefCode: '--sref 5920184729 --stylize 350',
+      promptCode: '',
+      styleRefCode: '',
       readMinutes: 8,
+      previewBlockCount: 1,
       contentBlocks: [
-        {
-          type: 'heading',
-          text: '一、核心拆解要点',
-        },
+        { type: 'heading', text: '一、核心拆解要点' },
         {
           type: 'paragraph',
-          text: '在这里输入正文段落内容。你可以使用上方工具栏随时插入小标题、高亮金句、提示词复制框或上传配图。',
+          text: '在这里输入正文段落内容。可以使用上方工具栏随时插入小标题、金句、提示词复制框、图片或加密课程视频。',
         },
       ],
     };
 
-    const nextDb: SiteCmsDatabase = {
-      ...cms,
-      updatedAt: today,
-      posts: [newPost, ...cms.posts],
-    };
-    onUpdateCms(nextDb);
+    onUpdateCms({ ...cms, updatedAt: today, posts: [newPost, ...cms.posts] });
     setActiveTab(category);
     setSelectedPostId(newPost.id);
-    showMessage('已新建图文草稿，右侧可实时编辑并预览！');
+    showMessage('已新建图文 / 视频课程草稿，右侧可实时编辑并预览！');
   };
 
   const handleUpdateCurrentPost = (patch: Partial<ArticlePost>) => {
     if (!currentPost) return;
-    const nextPosts = cms.posts.map((p) =>
-      p.id === currentPost.id ? { ...p, ...patch } : p
-    );
-    onUpdateCms({
-      ...cms,
-      updatedAt: new Date().toISOString().slice(0, 10),
-      posts: nextPosts,
-    });
+    const nextPosts = cms.posts.map((p) => (p.id === currentPost.id ? { ...p, ...patch } : p));
+    onUpdateCms({ ...cms, updatedAt: new Date().toISOString().slice(0, 10), posts: nextPosts });
   };
 
   const handleDeleteCurrentPost = () => {
@@ -172,12 +161,10 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
     onUpdateCms({ ...cms, posts: nextPosts });
     const remaining = nextPosts.filter((p) => p.category === currentPost.category);
     setSelectedPostId(remaining[0]?.id || nextPosts[0]?.id || '');
-    showMessage('已删除该篇图文。');
+    showMessage('已删除该篇内容。');
   };
 
-  const handleAddBlock = (
-    type: ArticlePost['contentBlocks'][number]['type']
-  ) => {
+  const handleAddBlock = (type: ArticlePost['contentBlocks'][number]['type']) => {
     if (!currentPost) return;
     const newBlock: ArticlePost['contentBlocks'][number] =
       type === 'heading'
@@ -188,34 +175,22 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
         ? {
             type: 'prompt_box',
             text: '今日配套高审美提示词 / 风格码：',
-            code: 'Cinematic dark visual, volumetric ember light --ar 16:9 --sref 3910482910',
+            code: 'Cinematic dark visual, volumetric ember light --ar 16:9',
           }
         : type === 'bullet_list'
-        ? {
-            type: 'bullet_list',
-            items: ['要点 1：输入具体执行步骤', '要点 2：输入具体执行步骤'],
-          }
+        ? { type: 'bullet_list', items: ['要点 1：输入具体执行步骤', '要点 2：输入具体执行步骤'] }
         : type === 'image'
-        ? {
-            type: 'image',
-            imageUrl: '',
-            caption: '配图说明（可上传本地图片或粘贴图片链接）',
-          }
+        ? { type: 'image', imageUrl: '', caption: '配图说明（可上传本地图片或粘贴图片链接）' }
+        : type === 'video'
+        ? { type: 'video', assetId: '', videoUrl: '', caption: '课程实操视频（加密防盗链播放）' }
         : { type: 'paragraph', text: '在这里输入正文内容...' };
 
-    handleUpdateCurrentPost({
-      contentBlocks: [...currentPost.contentBlocks, newBlock],
-    });
+    handleUpdateCurrentPost({ contentBlocks: [...currentPost.contentBlocks, newBlock] });
   };
 
-  const handleUpdateBlock = (
-    index: number,
-    patch: Partial<ArticlePost['contentBlocks'][number]>
-  ) => {
+  const handleUpdateBlock = (index: number, patch: Partial<ArticlePost['contentBlocks'][number]>) => {
     if (!currentPost) return;
-    const nextBlocks = currentPost.contentBlocks.map((b, i) =>
-      i === index ? { ...b, ...patch } : b
-    );
+    const nextBlocks = currentPost.contentBlocks.map((b, i) => (i === index ? { ...b, ...patch } : b));
     handleUpdateCurrentPost({ contentBlocks: nextBlocks });
   };
 
@@ -231,80 +206,91 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
 
   const handleRemoveBlock = (index: number) => {
     if (!currentPost) return;
-    const nextBlocks = currentPost.contentBlocks.filter((_, i) => i !== index);
-    handleUpdateCurrentPost({ contentBlocks: nextBlocks });
+    handleUpdateCurrentPost({ contentBlocks: currentPost.contentBlocks.filter((_, i) => i !== index) });
+  };
+
+  const uploadVideoForPost = async (file: File, targetBlockIndex?: number) => {
+    if (!currentPost) return;
+    if (!online) {
+      const localUrl = URL.createObjectURL(file);
+      const durationSec = await probeVideoDuration(file);
+      if (targetBlockIndex !== undefined) {
+        handleUpdateBlock(targetBlockIndex, { videoUrl: localUrl, durationSec });
+      } else {
+        handleUpdateCurrentPost({ videoUrl: localUrl, videoDuration: durationSec, hasVideo: true });
+      }
+      showMessage('当前为静态预览模式：已加载本地临时视频预览。正式上传加密视频请连接阿里云/Cloudflare 后端。', true);
+      return;
+    }
+
+    setUploadPct(1);
+    try {
+      const durationSec = await probeVideoDuration(file);
+      const uploaded = await apiAdminUploadMediaFile(
+        file,
+        { kind: 'video', accessTier: currentPost.accessTier, durationSec },
+        (pct) => setUploadPct(pct)
+      );
+      if (targetBlockIndex !== undefined) {
+        handleUpdateBlock(targetBlockIndex, {
+          assetId: uploaded.assetId,
+          videoUrl: uploaded.previewUrl,
+          durationSec: uploaded.durationSec,
+        });
+      } else {
+        handleUpdateCurrentPost({
+          videoAssetId: uploaded.assetId,
+          videoUrl: uploaded.previewUrl,
+          videoDuration: uploaded.durationSec,
+          hasVideo: true,
+        });
+      }
+      showMessage(`加密视频上传成功（${file.name}），已绑定防盗链与动态水印播放！`);
+    } catch (err) {
+      showMessage(err instanceof Error ? err.message : '视频上传失败', true);
+    } finally {
+      setUploadPct(null);
+    }
   };
 
   return (
     <div className="space-y-6">
-      {/* Toast Message */}
       {toast && (
         <div
-          className={`p-4 rounded-xl border text-[13px] flex items-center justify-between ${
-            toast.isError
-              ? 'bg-deep border-brand text-text'
-              : 'bg-raise border-steel text-text'
+          className={`p-4 rounded-xl border text-[13px] font-bold flex items-center justify-between ${
+            toast.isError ? 'bg-[#FFFCC2] border-[#E9DC4A] text-[#441F16]' : 'bg-[#D1F48C] border-[#7CB518]/30 text-[#273416]'
           }`}
         >
           <span>{toast.text}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="text-xs text-muted hover:text-text"
-          >
+          <button type="button" onClick={() => setToast(null)} className="text-xs opacity-70 hover:opacity-100">
             ✕
           </button>
         </div>
       )}
 
-      {/* Main 3-Column WeChat MP Style Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* —— LEFT COLUMN (3 cols): Category Switcher & Article List —— */}
+        {/* —— LEFT COLUMN: Category & Post List —— */}
         <aside className="lg:col-span-3 surface-card rounded-[20px] p-4 space-y-4">
           <div className="space-y-1.5">
             <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase block px-1">
               1. 选择发布栏目
             </span>
             {[
-              {
-                id: 'daily_topic' as const,
-                label: '🔥 今日热门选题灵感',
-                count: cms.posts.filter((p) => p.category === 'daily_topic')
-                  .length,
-              },
-              {
-                id: 'daily_course' as const,
-                label: '📅 每日更新实操课',
-                count: cms.posts.filter((p) => p.category === 'daily_course')
-                  .length,
-              },
-              {
-                id: 'awakening_course' as const,
-                label: '🧠 设计思维觉醒课',
-                count: cms.posts.filter(
-                  (p) => p.category === 'awakening_course'
-                ).length,
-              },
-              {
-                id: 'membership' as const,
-                label: '💎 三档会员价格与链接',
-                count: cms.membershipTiers.length,
-              },
+              { id: 'daily_topic' as const, label: '🔥 今日热门选题灵感', count: cms.posts.filter((p) => p.category === 'daily_topic').length },
+              { id: 'daily_course' as const, label: '📅 每日更新实操课', count: cms.posts.filter((p) => p.category === 'daily_course').length },
+              { id: 'awakening_course' as const, label: '🧠 设计思维觉醒课', count: cms.posts.filter((p) => p.category === 'awakening_course').length },
+              { id: 'membership' as const, label: '💎 会员价格与活动配置', count: cms.membershipTiers.length },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => handleSwitchCategory(tab.id)}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-left text-[13px] flex items-center justify-between transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-brand text-ink font-medium'
-                    : 'bg-ink/70 text-text/85 hover:bg-ink'
+                  activeTab === tab.id ? 'bg-[#18181b] text-white font-bold' : 'bg-[#F4F4F4] text-[#18181b]/80 hover:bg-[#EAEAEA]'
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="font-mono text-[11px] opacity-80">
-                  {tab.count}
-                </span>
+                <span className="font-mono text-[11px] opacity-80">{tab.count}</span>
               </button>
             ))}
           </div>
@@ -315,16 +301,16 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                 <button
                   type="button"
                   onClick={handleCreatePost}
-                  className="w-full py-2.5 px-4 rounded-xl bg-brand/15 border border-brand/50 text-brand hover:bg-brand hover:text-ink font-medium text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#FFFA64] border border-black/15 text-[#18181b] hover:bg-[#18181b] hover:text-white font-bold text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>新建今日图文 / 课程</span>
+                  <span>新建图文 / 视频课程</span>
                 </button>
               </div>
 
-              <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
                 <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase block px-1">
-                  2. 已发布 / 草稿列表 ({filteredPosts.length})
+                  2. 内容列表 ({filteredPosts.length})
                 </span>
                 {filteredPosts.map((post) => {
                   const active = currentPost?.id === post.id;
@@ -334,18 +320,19 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                       type="button"
                       onClick={() => setSelectedPostId(post.id)}
                       className={`w-full text-left p-3 rounded-xl border transition-all space-y-1 ${
-                        active
-                          ? 'bg-deep border-brand text-text'
-                          : 'bg-ink/60 border-[var(--line)] text-muted hover:text-text'
+                        active ? 'bg-[#FFFCC2] border-[#18181b] text-[#18181b]' : 'bg-[#F4F4F4] border-transparent text-[#64646b] hover:text-[#18181b]'
                       }`}
                     >
                       <div className="flex items-center justify-between text-[10px] font-mono">
-                        <span className="text-brand">{post.date}</span>
+                        <span className="font-bold text-[#18181b]">{post.date}</span>
                         <span>{TIER_LABELS[post.accessTier].label}</span>
                       </div>
-                      <p className="text-[13px] font-medium text-text line-clamp-2 leading-snug">
-                        {post.title}
-                      </p>
+                      <p className="text-[13px] font-bold text-[#18181b] line-clamp-2 leading-snug">{post.title}</p>
+                      {(post.hasVideo || post.videoAssetId || post.videoUrl) && (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#5B8DEF]">
+                          <Video className="w-3 h-3" /> 含加密视频
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -354,106 +341,128 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
           )}
         </aside>
 
-        {/* —— CENTER COLUMN (6 cols): WeChat Official Account Style Rich Editor —— */}
+        {/* —— CENTER COLUMN: Editor —— */}
         <section className="lg:col-span-6 surface-card rounded-[20px] p-5 sm:p-7 space-y-6">
           {activeTab === 'membership' ? (
             <div className="space-y-6">
               <div className="border-b border-[var(--line)] pb-4">
-                <span className="font-mono text-[10px] text-brand uppercase">
-                  MEMBERSHIP PRICING CONFIG // 三档会员售卖配置
+                <span className="font-mono text-[10px] text-[#5B8DEF] font-bold uppercase">
+                  MEMBERSHIP PRICING & PROMO CONFIG // 会员价格与活动划线价随时可改
                 </span>
-                <h2 className="text-[20px] font-medium text-text mt-1">
-                  编辑 199 / 998 / 3999 三档会员价格、购买链接与权益
+                <h2 className="text-[20px] font-black text-[#18181b] mt-1">
+                  编辑三档会员价格、活动原价与权益（支持随时做限时特惠）
                 </h2>
               </div>
 
               {cms.membershipTiers.map((tier, tIdx) => (
-                <div
-                  key={tier.id}
-                  className="p-5 rounded-2xl bg-ink/80 border border-[var(--line-2)] space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-brand">
+                <div key={tier.id} className="p-5 rounded-2xl bg-[#F4F4F4] border border-black/10 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#18181b] text-[#FFFA64]">
                       档位 0{tIdx + 1} · {tier.id}
                     </span>
-                    <span className="font-mono text-[12px] text-steel">
-                      ¥{tier.price} {tier.period}
-                    </span>
+                    <div className="flex items-baseline gap-2 font-mono">
+                      {tier.originalPrice && <span className="text-[12px] line-through text-[#64646b]">¥{tier.originalPrice}</span>}
+                      <span className="text-[15px] font-black text-[#18181b]">
+                        ¥{tier.price} {tier.period}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="space-y-1 text-[12px]">
-                      <span className="text-muted">档位名称</span>
+                      <span className="text-[#64646b] font-bold">档位名称</span>
                       <input
                         type="text"
                         value={tier.name}
                         onChange={(e) => {
-                          const nextTiers = cms.membershipTiers.map((t, i) =>
-                            i === tIdx ? { ...t, name: e.target.value } : t
-                          );
+                          const nextTiers = cms.membershipTiers.map((t, i) => (i === tIdx ? { ...t, name: e.target.value } : t));
                           onUpdateCms({ ...cms, membershipTiers: nextTiers });
                         }}
-                        className="w-full bg-raise border border-[var(--line-2)] rounded-lg px-3 py-2 text-text"
+                        className="w-full bg-white border border-black/15 rounded-lg px-3 py-2"
                       />
                     </label>
-
                     <label className="space-y-1 text-[12px]">
-                      <span className="text-muted">价格数字 (元)</span>
+                      <span className="text-[#64646b] font-bold">活动角标（如 限时特惠 / 永久有效）</span>
                       <input
                         type="text"
-                        value={tier.price}
+                        value={tier.promoBadge || ''}
                         onChange={(e) => {
-                          const nextTiers = cms.membershipTiers.map((t, i) =>
-                            i === tIdx ? { ...t, price: e.target.value } : t
-                          );
+                          const nextTiers = cms.membershipTiers.map((t, i) => (i === tIdx ? { ...t, promoBadge: e.target.value } : t));
                           onUpdateCms({ ...cms, membershipTiers: nextTiers });
                         }}
-                        className="w-full bg-raise border border-[var(--line-2)] rounded-lg px-3 py-2 text-text font-mono"
+                        className="w-full bg-white border border-black/15 rounded-lg px-3 py-2"
                       />
                     </label>
                   </div>
 
-                  <label className="block space-y-1 text-[12px]">
-                    <span className="text-muted">
-                      购买跳转链接（填小鹅通/知识星球/收款链接；留 TODO 则点击弹出加微信窗口）
-                    </span>
-                    <input
-                      type="text"
-                      value={tier.purchaseUrl}
-                      onChange={(e) => {
-                        const nextTiers = cms.membershipTiers.map((t, i) =>
-                          i === tIdx
-                            ? { ...t, purchaseUrl: e.target.value }
-                            : t
-                        );
-                        onUpdateCms({ ...cms, membershipTiers: nextTiers });
-                      }}
-                      placeholder="https://... 或 TODO"
-                      className="w-full bg-raise border border-[var(--line-2)] rounded-lg px-3 py-2 text-steel font-mono"
-                    />
-                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <label className="space-y-1 text-[12px]">
+                      <span className="text-[#64646b] font-bold">现价 (元)</span>
+                      <input
+                        type="text"
+                        value={tier.price}
+                        onChange={(e) => {
+                          const nextTiers = cms.membershipTiers.map((t, i) => (i === tIdx ? { ...t, price: e.target.value } : t));
+                          onUpdateCms({ ...cms, membershipTiers: nextTiers });
+                        }}
+                        className="w-full bg-white border border-black/15 rounded-lg px-3 py-2 font-mono font-bold"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[12px]">
+                      <span className="text-[#64646b] font-bold">划线原价 (选填)</span>
+                      <input
+                        type="text"
+                        value={tier.originalPrice || ''}
+                        onChange={(e) => {
+                          const nextTiers = cms.membershipTiers.map((t, i) => (i === tIdx ? { ...t, originalPrice: e.target.value } : t));
+                          onUpdateCms({ ...cms, membershipTiers: nextTiers });
+                        }}
+                        placeholder="如 698"
+                        className="w-full bg-white border border-black/15 rounded-lg px-3 py-2 font-mono"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[12px]">
+                      <span className="text-[#64646b] font-bold">展示周期</span>
+                      <input
+                        type="text"
+                        value={tier.period}
+                        onChange={(e) => {
+                          const nextTiers = cms.membershipTiers.map((t, i) => (i === tIdx ? { ...t, period: e.target.value } : t));
+                          onUpdateCms({ ...cms, membershipTiers: nextTiers });
+                        }}
+                        className="w-full bg-white border border-black/15 rounded-lg px-3 py-2"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[12px]">
+                      <span className="text-[#64646b] font-bold">到期逻辑</span>
+                      <select
+                        value={tier.billingType}
+                        onChange={(e) => {
+                          const nextTiers = cms.membershipTiers.map((t, i) =>
+                            i === tIdx ? { ...t, billingType: e.target.value as 'yearly' | 'lifetime' } : t
+                          );
+                          onUpdateCms({ ...cms, membershipTiers: nextTiers });
+                        }}
+                        className="w-full bg-white border border-black/15 rounded-lg px-2 py-2"
+                      >
+                        <option value="yearly">按年 (365天)</option>
+                        <option value="lifetime">永久有效</option>
+                      </select>
+                    </label>
+                  </div>
 
                   <label className="block space-y-1 text-[12px]">
-                    <span className="text-muted">
-                      权益列表（每行一条核心权益）
-                    </span>
+                    <span className="text-[#64646b] font-bold">权益列表（每行一条）</span>
                     <textarea
                       rows={4}
                       value={tier.highlights.join('\n')}
                       onChange={(e) => {
                         const nextTiers = cms.membershipTiers.map((t, i) =>
-                          i === tIdx
-                            ? {
-                                ...t,
-                                highlights: e.target.value
-                                  .split('\n')
-                                  .filter((line) => line.trim() !== ''),
-                              }
-                            : t
+                          i === tIdx ? { ...t, highlights: e.target.value.split('\n').filter((line) => line.trim() !== '') } : t
                         );
                         onUpdateCms({ ...cms, membershipTiers: nextTiers });
                       }}
-                      className="w-full bg-raise border border-[var(--line-2)] rounded-lg p-3 text-text leading-relaxed"
+                      className="w-full bg-white border border-black/15 rounded-lg p-3 leading-relaxed"
                     />
                   </label>
                 </div>
@@ -461,134 +470,124 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
             </div>
           ) : currentPost ? (
             <div className="space-y-5">
-              {/* Editor Top Bar */}
+              {/* Top Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--line)]">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-brand" />
-                  <span className="font-mono text-[11px] text-steel">
-                    正在编辑：{currentPost.issueNumber}
-                  </span>
+                  <FileText className="w-4 h-4 text-[#18181b]" />
+                  <span className="font-mono text-[11px] font-bold text-[#5B8DEF]">正在编辑：{currentPost.issueNumber}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onPreviewPost(currentPost)}
-                    className="px-3 py-1.5 rounded-full bg-ink border border-brand/50 text-brand text-[12px] inline-flex items-center gap-1.5 hover:bg-brand hover:text-ink transition-colors"
+                    className="px-3 py-1.5 rounded-full bg-[#F4F4F4] border border-black/15 text-[#18181b] text-[12px] font-bold inline-flex items-center gap-1.5 hover:bg-[#18181b] hover:text-white transition-colors"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>全屏预览文章效果</span>
+                    <span>全屏预览</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleDeleteCurrentPost}
-                    className="p-1.5 rounded-full bg-ink border border-[var(--line)] text-muted hover:text-brand"
-                    title="删除本篇图文"
+                    className="p-1.5 rounded-full bg-[#F4F4F4] text-[#64646b] hover:text-[#C0262D]"
+                    title="删除本篇内容"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Meta Fields: Issue, Date, Access Tier */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
+              {/* Meta Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
                 <label className="space-y-1">
-                  <span className="text-muted">期数 / 编号标识</span>
+                  <span className="text-[#64646b] font-bold">期数编号</span>
                   <input
                     type="text"
                     value={currentPost.issueNumber}
-                    onChange={(e) =>
-                      handleUpdateCurrentPost({ issueNumber: e.target.value })
-                    }
-                    className="w-full bg-ink border border-[var(--line-2)] rounded-lg px-3 py-2 text-text font-mono"
+                    onChange={(e) => handleUpdateCurrentPost({ issueNumber: e.target.value })}
+                    className="w-full bg-[#F4F4F4] border border-black/15 rounded-lg px-3 py-2 font-mono"
                   />
                 </label>
-
                 <label className="space-y-1">
-                  <span className="text-muted">发布日期</span>
+                  <span className="text-[#64646b] font-bold">发布日期</span>
                   <input
                     type="date"
                     value={currentPost.date}
-                    onChange={(e) =>
-                      handleUpdateCurrentPost({ date: e.target.value })
-                    }
-                    className="w-full bg-ink border border-[var(--line-2)] rounded-lg px-3 py-2 text-text font-mono"
+                    onChange={(e) => handleUpdateCurrentPost({ date: e.target.value })}
+                    className="w-full bg-[#F4F4F4] border border-black/15 rounded-lg px-3 py-2 font-mono"
                   />
                 </label>
-
                 <label className="space-y-1">
-                  <span className="text-muted">会员可见等级</span>
+                  <span className="text-[#64646b] font-bold">会员解密等级</span>
                   <select
                     value={currentPost.accessTier}
-                    onChange={(e) =>
-                      handleUpdateCurrentPost({
-                        accessTier: e.target.value as AccessTier,
-                      })
-                    }
-                    className="w-full bg-ink border border-[var(--line-2)] rounded-lg px-3 py-2 text-text"
+                    onChange={(e) => handleUpdateCurrentPost({ accessTier: e.target.value as AccessTier })}
+                    className="w-full bg-[#F4F4F4] border border-black/15 rounded-lg px-3 py-2 font-bold"
                   >
                     <option value="free">免费公开钩子</option>
-                    <option value="tier199">¥199 会员解锁</option>
-                    <option value="tier998">¥998/年 全课通</option>
-                    <option value="tier3999">¥3999/年 一人公司专享</option>
+                    <option value="starter">年费会员（¥268）解锁</option>
+                    <option value="pro">全课通永久（¥698）解锁</option>
+                    <option value="vip">黑金 VIP（¥3980）专享</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[#64646b] font-bold">未付费试看段数</span>
+                  <select
+                    value={currentPost.previewBlockCount ?? 1}
+                    onChange={(e) => handleUpdateCurrentPost({ previewBlockCount: Number(e.target.value) })}
+                    className="w-full bg-[#F4F4F4] border border-black/15 rounded-lg px-3 py-2 font-mono"
+                  >
+                    <option value={0}>0 段（全锁定）</option>
+                    <option value={1}>1 段（推荐）</option>
+                    <option value={2}>2 段试读</option>
                   </select>
                 </label>
               </div>
 
-              {/* Big WeChat-Style Title & Subtitle */}
+              {currentPost.accessTier !== 'free' && (
+                <div className="rounded-xl bg-[#E7F1FF] border border-[#5B8DEF]/30 px-4 py-2.5 text-[12px] text-[#0A0D27] flex items-center gap-2">
+                  <Lock className="w-4 h-4 shrink-0 text-[#5B8DEF]" />
+                  <span>服务端强加密已生效：非付费访客在网络抓包与源码中只能拿到前 {currentPost.previewBlockCount ?? 1} 段试读，其余正文、提示词与视频直链均不返回。</span>
+                </div>
+              )}
+
+              {/* Title & Subtitle */}
               <div className="space-y-3">
                 <label className="block space-y-1">
-                  <span className="text-[12px] text-muted">
-                    文章 / 课程主标题（像公众号标题一样直接有力）
-                  </span>
+                  <span className="text-[12px] font-bold text-[#64646b]">文章 / 课程主标题</span>
                   <input
                     type="text"
                     value={currentPost.title}
-                    onChange={(e) =>
-                      handleUpdateCurrentPost({ title: e.target.value })
-                    }
-                    placeholder="请输入标题..."
-                    className="w-full bg-ink border border-[var(--line-2)] focus:border-brand rounded-xl px-4 py-3 text-[17px] font-medium text-text focus:outline-none"
+                    onChange={(e) => handleUpdateCurrentPost({ title: e.target.value })}
+                    className="w-full bg-[#F4F4F4] border border-black/15 focus:border-[#18181b] rounded-xl px-4 py-3 text-[17px] font-bold focus:outline-none"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-[12px] text-muted">
-                    一句话副标题 / 摘要导语
-                  </span>
+                  <span className="text-[12px] font-bold text-[#64646b]">副标题 / 核心导语</span>
                   <textarea
                     rows={2}
                     value={currentPost.subtitle}
-                    onChange={(e) =>
-                      handleUpdateCurrentPost({ subtitle: e.target.value })
-                    }
-                    className="w-full bg-ink border border-[var(--line-2)] focus:border-brand rounded-xl p-3 text-[13.5px] text-text/90 focus:outline-none"
+                    onChange={(e) => handleUpdateCurrentPost({ subtitle: e.target.value })}
+                    className="w-full bg-[#F4F4F4] border border-black/15 focus:border-[#18181b] rounded-xl p-3 text-[13.5px] focus:outline-none"
                   />
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
                   <label className="space-y-1">
-                    <span className="text-muted">
-                      分类标签（用逗号分隔，如：今日热点选题, 高审美风格码）
-                    </span>
+                    <span className="text-[#64646b] font-bold">分类标签（逗号分隔）</span>
                     <input
                       type="text"
                       value={currentPost.tags.join(', ')}
                       onChange={(e) =>
                         handleUpdateCurrentPost({
-                          tags: e.target.value
-                            .split(/[,，]/)
-                            .map((s) => s.trim())
-                            .filter(Boolean),
+                          tags: e.target.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
                         })
                       }
-                      className="w-full bg-ink border border-[var(--line-2)] rounded-lg px-3 py-2 text-text"
+                      className="w-full bg-[#F4F4F4] border border-black/15 rounded-lg px-3 py-2"
                     />
                   </label>
-
                   <label className="space-y-1">
-                    <span className="text-muted">
-                      封面配图（点击上传本地图，自动压缩免图床）
-                    </span>
+                    <span className="text-[#64646b] font-bold">封面配图</span>
                     <div className="flex items-center gap-2">
                       <input
                         type="file"
@@ -599,22 +598,16 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                           try {
                             const dataUrl = await compressImageFile(file);
                             handleUpdateCurrentPost({ coverImage: dataUrl });
-                            showMessage('封面图已上传并自动优化！');
+                            showMessage('封面图已更新！');
                           } catch (err) {
                             showMessage(String(err), true);
                           }
                         }}
-                        className="text-[11px] text-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:bg-brand file:text-ink file:font-medium"
+                        className="text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#18181b] file:text-white file:font-bold"
                       />
                       {currentPost.coverImage && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleUpdateCurrentPost({ coverImage: undefined })
-                          }
-                          className="text-[11px] text-brand hover:underline shrink-0"
-                        >
-                          清除封面
+                        <button type="button" onClick={() => handleUpdateCurrentPost({ coverImage: undefined })} className="text-[11px] text-[#C0262D] font-bold shrink-0">
+                          清除
                         </button>
                       )}
                     </div>
@@ -622,134 +615,140 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                 </div>
               </div>
 
-              {/* Daily Style Reference Code & Prompt Box */}
-              <div className="p-4 rounded-xl bg-deep/60 border border-brand/30 space-y-3">
-                <span className="font-mono text-[11px] text-brand uppercase block">
-                  🎨 随文附赠：今日高审美提示词 & Midjourney 风格码（前台自动生成一键复制卡）
+              {/* —— 课程主视频上传区 —— */}
+              <div className="p-4 rounded-2xl bg-[#18181b] text-white space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-bold text-[#FFFA64] inline-flex items-center gap-1.5">
+                    <Video className="w-4 h-4" />
+                    课程主视频（支持直接上传 MP4 / WebM / MOV · 加密签名防盗链 + 浮动水印）
+                  </span>
+                  {(currentPost.videoAssetId || currentPost.videoUrl) && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateCurrentPost({ videoAssetId: undefined, videoUrl: undefined, videoDuration: undefined, hasVideo: false })}
+                      className="text-[11px] text-[#FFB8FC] hover:underline"
+                    >
+                      移除主视频
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="px-4 py-2 rounded-full bg-[#FFFA64] text-[#18181b] text-[12.5px] font-black cursor-pointer inline-flex items-center gap-1.5 hover:scale-[1.02] transition-transform">
+                    <UploadCloud className="w-4 h-4" />
+                    <span>{uploadPct !== null ? `上传中 ${uploadPct}%` : '上传课程视频文件'}</span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      className="hidden"
+                      disabled={uploadPct !== null}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void uploadVideoForPost(f);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={currentPost.videoAssetId || ''}
+                    onChange={(e) => handleUpdateCurrentPost({ videoAssetId: e.target.value || undefined, hasVideo: Boolean(e.target.value || currentPost.videoUrl) })}
+                    placeholder="或粘贴媒体库视频 ID (vid_...)"
+                    className="flex-1 min-w-[180px] bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-[12px] font-mono text-white placeholder:text-white/40"
+                  />
+                </div>
+
+                {uploadPct !== null && (
+                  <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+                    <div className="h-full bg-[#D1F48C] transition-all" style={{ width: `${uploadPct}%` }} />
+                  </div>
+                )}
+
+                {currentPost.videoUrl && (
+                  <video
+                    src={resolveApiUrl(currentPost.videoUrl)}
+                    controls
+                    controlsList="nodownload"
+                    className="w-full max-h-56 rounded-xl bg-black border border-white/15"
+                  />
+                )}
+              </div>
+
+              {/* Prompt & StyleRef Box */}
+              <div className="p-4 rounded-xl bg-[#FFFCC2]/60 border border-black/10 space-y-3">
+                <span className="font-mono text-[11px] font-bold text-[#441F16] uppercase block">
+                  🎨 随文附赠：高审美提示词 & Midjourney 风格码（付费文章由服务端校验后下发，复制计入防白嫖消费日志）
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
                   <label className="space-y-1 sm:col-span-1">
-                    <span className="text-muted">风格码 (--sref)</span>
+                    <span className="text-[#64646b] font-bold">风格码 (--sref)</span>
                     <input
                       type="text"
                       value={currentPost.styleRefCode || ''}
-                      onChange={(e) =>
-                        handleUpdateCurrentPost({
-                          styleRefCode: e.target.value,
-                        })
-                      }
+                      onChange={(e) => handleUpdateCurrentPost({ styleRefCode: e.target.value })}
                       placeholder="--sref 5920184729"
-                      className="w-full bg-ink border border-[var(--line-2)] rounded-lg px-3 py-2 text-steel font-mono"
+                      className="w-full bg-white border border-black/15 rounded-lg px-3 py-2 font-mono"
                     />
                   </label>
                   <label className="space-y-1 sm:col-span-2">
-                    <span className="text-muted">完整高审美提示词 (Prompt)</span>
+                    <span className="text-[#64646b] font-bold">完整高审美提示词</span>
                     <input
                       type="text"
                       value={currentPost.promptCode || ''}
-                      onChange={(e) =>
-                        handleUpdateCurrentPost({ promptCode: e.target.value })
-                      }
+                      onChange={(e) => handleUpdateCurrentPost({ promptCode: e.target.value })}
                       placeholder="Editorial dark visual..."
-                      className="w-full bg-ink border border-[var(--line-2)] rounded-lg px-3 py-2 text-steel font-mono"
+                      className="w-full bg-white border border-black/15 rounded-lg px-3 py-2 font-mono"
                     />
                   </label>
                 </div>
               </div>
 
-              {/* WeChat-Style Content Block Toolbar */}
+              {/* Content Blocks Toolbar */}
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-steel uppercase">
-                    正文图文排版积木（点击下方按钮插入段落或图片）
-                  </span>
+                <span className="font-mono text-[11px] font-bold text-[#5B8DEF] uppercase block">
+                  正文图文与视频积木（第 1 块可用于免费试读钩子，其余受付费墙加密保护）
+                </span>
+
+                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-[#F4F4F4] border border-black/10">
+                  {[
+                    { type: 'heading' as const, label: '+ 小标题', Icon: Heading },
+                    { type: 'paragraph' as const, label: '+ 正文段落', Icon: FileText },
+                    { type: 'quote' as const, label: '+ 金句框', Icon: Quote },
+                    { type: 'bullet_list' as const, label: '+ 步骤列表', Icon: List },
+                    { type: 'prompt_box' as const, label: '+ 提示词卡', Icon: Terminal },
+                    { type: 'image' as const, label: '+ 图片', Icon: ImageIcon },
+                    { type: 'video' as const, label: '+ 加密视频', Icon: Video },
+                  ].map(({ type, label, Icon }) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => handleAddBlock(type)}
+                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FFFA64] border border-black/10 text-[12px] font-bold text-[#18181b] inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-ink border border-[var(--line-2)]">
-                  <button
-                    type="button"
-                    onClick={() => handleAddBlock('heading')}
-                    className="px-3 py-1.5 rounded-lg bg-raise hover:border-brand border border-[var(--line)] text-[12px] text-text inline-flex items-center gap-1.5"
-                  >
-                    <Heading className="w-3.5 h-3.5 text-brand" />
-                    <span>+ 小标题</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddBlock('paragraph')}
-                    className="px-3 py-1.5 rounded-lg bg-raise hover:border-brand border border-[var(--line)] text-[12px] text-text inline-flex items-center gap-1.5"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-steel" />
-                    <span>+ 正文段落</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddBlock('quote')}
-                    className="px-3 py-1.5 rounded-lg bg-raise hover:border-brand border border-[var(--line)] text-[12px] text-text inline-flex items-center gap-1.5"
-                  >
-                    <Quote className="w-3.5 h-3.5 text-brand" />
-                    <span>+ 金句高亮框</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddBlock('bullet_list')}
-                    className="px-3 py-1.5 rounded-lg bg-raise hover:border-brand border border-[var(--line)] text-[12px] text-text inline-flex items-center gap-1.5"
-                  >
-                    <List className="w-3.5 h-3.5 text-steel" />
-                    <span>+ 步骤列表</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddBlock('prompt_box')}
-                    className="px-3 py-1.5 rounded-lg bg-raise hover:border-brand border border-[var(--line)] text-[12px] text-text inline-flex items-center gap-1.5"
-                  >
-                    <Terminal className="w-3.5 h-3.5 text-brand" />
-                    <span>+ 提示词代码卡</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAddBlock('image')}
-                    className="px-3 py-1.5 rounded-lg bg-raise hover:border-brand border border-[var(--line)] text-[12px] text-text inline-flex items-center gap-1.5"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5 text-brand" />
-                    <span>+ 插入图片</span>
-                  </button>
-                </div>
-
-                {/* Blocks Editor List */}
                 <div className="space-y-3">
                   {currentPost.contentBlocks.map((block, bIdx) => (
-                    <div
-                      key={bIdx}
-                      className="p-4 rounded-xl bg-ink/80 border border-[var(--line)] space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-mono text-muted">
-                        <span className="text-brand uppercase">
+                    <div key={bIdx} className="p-4 rounded-xl bg-[#F4F4F4] border border-black/10 space-y-2.5">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[#64646b]">
+                        <span className="font-bold text-[#18181b] uppercase">
                           区块 #{bIdx + 1} · {block.type}
+                          {currentPost.accessTier !== 'free' && bIdx < (currentPost.previewBlockCount ?? 1) && (
+                            <span className="ml-2 px-2 py-0.5 rounded-full bg-[#D1F48C] text-[#273416] text-[10px]">免费试读区</span>
+                          )}
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleMoveBlock(bIdx, -1)}
-                            className="p-1 hover:text-text"
-                            title="上移"
-                          >
+                          <button type="button" onClick={() => handleMoveBlock(bIdx, -1)} className="p-1 hover:text-[#18181b]" title="上移">
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMoveBlock(bIdx, 1)}
-                            className="p-1 hover:text-text"
-                            title="下移"
-                          >
+                          <button type="button" onClick={() => handleMoveBlock(bIdx, 1)} className="p-1 hover:text-[#18181b]" title="下移">
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveBlock(bIdx)}
-                            className="p-1 hover:text-brand"
-                            title="删除该区块"
-                          >
+                          <button type="button" onClick={() => handleRemoveBlock(bIdx)} className="p-1 hover:text-[#C0262D]" title="删除">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -759,33 +758,25 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                         <textarea
                           rows={3}
                           value={(block.items || []).join('\n')}
-                          onChange={(e) =>
-                            handleUpdateBlock(bIdx, {
-                              items: e.target.value.split('\n'),
-                            })
-                          }
+                          onChange={(e) => handleUpdateBlock(bIdx, { items: e.target.value.split('\n') })}
                           placeholder="每行输入一个步骤或要点..."
-                          className="w-full bg-raise border border-[var(--line-2)] rounded-lg p-2.5 text-[13px] text-text"
+                          className="w-full bg-white border border-black/15 rounded-lg p-2.5 text-[13px]"
                         />
                       ) : block.type === 'prompt_box' ? (
                         <div className="space-y-2">
                           <input
                             type="text"
                             value={block.text || ''}
-                            onChange={(e) =>
-                              handleUpdateBlock(bIdx, { text: e.target.value })
-                            }
+                            onChange={(e) => handleUpdateBlock(bIdx, { text: e.target.value })}
                             placeholder="提示词卡说明标题"
-                            className="w-full bg-raise border border-[var(--line-2)] rounded-lg px-3 py-1.5 text-[12px] text-text"
+                            className="w-full bg-white border border-black/15 rounded-lg px-3 py-1.5 text-[12px]"
                           />
                           <textarea
                             rows={2}
                             value={block.code || ''}
-                            onChange={(e) =>
-                              handleUpdateBlock(bIdx, { code: e.target.value })
-                            }
+                            onChange={(e) => handleUpdateBlock(bIdx, { code: e.target.value })}
                             placeholder="输入提示词或风格码..."
-                            className="w-full bg-raise border border-[var(--line-2)] rounded-lg p-2.5 text-[12px] font-mono text-steel"
+                            className="w-full bg-white border border-black/15 rounded-lg p-2.5 text-[12px] font-mono"
                           />
                         </div>
                       ) : block.type === 'image' ? (
@@ -800,51 +791,67 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                                 const dataUrl = await compressImageFile(file);
                                 handleUpdateBlock(bIdx, { imageUrl: dataUrl });
                               }}
-                              className="text-[11px] text-muted file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-brand file:text-ink"
+                              className="text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-[#18181b] file:text-white"
                             />
                             <input
                               type="text"
                               value={block.imageUrl || ''}
-                              onChange={(e) =>
-                                handleUpdateBlock(bIdx, {
-                                  imageUrl: e.target.value,
-                                })
-                              }
-                              placeholder="或直接粘贴外部图片 URL..."
-                              className="flex-1 bg-raise border border-[var(--line-2)] rounded-lg px-3 py-1.5 text-[12px] text-text"
+                              onChange={(e) => handleUpdateBlock(bIdx, { imageUrl: e.target.value })}
+                              placeholder="或粘贴图片 URL..."
+                              className="flex-1 bg-white border border-black/15 rounded-lg px-3 py-1.5 text-[12px]"
                             />
                           </div>
-                          {block.imageUrl && (
-                            <img
-                              src={block.imageUrl}
-                              alt="预览"
-                              className="max-h-40 rounded-lg border border-[var(--line)]"
+                          {block.imageUrl && <img src={block.imageUrl} alt="预览" className="max-h-40 rounded-lg border border-black/10" />}
+                          <input
+                            type="text"
+                            value={block.caption || ''}
+                            onChange={(e) => handleUpdateBlock(bIdx, { caption: e.target.value })}
+                            placeholder="图注说明（可留空）"
+                            className="w-full bg-white border border-black/15 rounded-lg px-3 py-1.5 text-[12px]"
+                          />
+                        </div>
+                      ) : block.type === 'video' ? (
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="px-3 py-1.5 rounded-lg bg-[#18181b] text-[#FFFA64] text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5">
+                              <UploadCloud className="w-3.5 h-3.5" />
+                              <span>上传段落视频</span>
+                              <input
+                                type="file"
+                                accept="video/mp4,video/webm,video/quicktime"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) void uploadVideoForPost(f, bIdx);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              value={block.assetId || ''}
+                              onChange={(e) => handleUpdateBlock(bIdx, { assetId: e.target.value })}
+                              placeholder="媒体库视频 ID (vid_...)"
+                              className="flex-1 bg-white border border-black/15 rounded-lg px-3 py-1.5 text-[12px] font-mono"
                             />
+                          </div>
+                          {block.videoUrl && (
+                            <video src={resolveApiUrl(block.videoUrl)} controls controlsList="nodownload" className="w-full max-h-48 rounded-lg bg-black" />
                           )}
                           <input
                             type="text"
                             value={block.caption || ''}
-                            onChange={(e) =>
-                              handleUpdateBlock(bIdx, {
-                                caption: e.target.value,
-                              })
-                            }
-                            placeholder="图片下方图注说明（可留空）"
-                            className="w-full bg-raise border border-[var(--line-2)] rounded-lg px-3 py-1.5 text-[12px] text-muted"
+                            onChange={(e) => handleUpdateBlock(bIdx, { caption: e.target.value })}
+                            placeholder="视频章节标题 / 说明"
+                            className="w-full bg-white border border-black/15 rounded-lg px-3 py-1.5 text-[12px]"
                           />
                         </div>
                       ) : (
                         <textarea
                           rows={block.type === 'heading' ? 1 : 3}
                           value={block.text || ''}
-                          onChange={(e) =>
-                            handleUpdateBlock(bIdx, { text: e.target.value })
-                          }
-                          className={`w-full bg-raise border border-[var(--line-2)] rounded-lg p-2.5 text-text ${
-                            block.type === 'heading'
-                              ? 'text-[15px] font-medium'
-                              : 'text-[13.5px]'
-                          }`}
+                          onChange={(e) => handleUpdateBlock(bIdx, { text: e.target.value })}
+                          className={`w-full bg-white border border-black/15 rounded-lg p-2.5 ${block.type === 'heading' ? 'text-[15px] font-bold' : 'text-[13.5px]'}`}
                         />
                       )}
                     </div>
@@ -855,55 +862,40 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
           ) : null}
         </section>
 
-        {/* —— RIGHT COLUMN (3 cols): Live Phone Preview & 1-Click GitHub Publisher —— */}
+        {/* —— RIGHT COLUMN: Live Mobile Card Preview —— */}
         <aside className="lg:col-span-3 space-y-5">
-          {/* Card 1: Mobile Live Card Preview */}
           {currentPost && activeTab !== 'membership' && (
             <div className="surface-card rounded-[20px] p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
-                <span className="font-mono text-[10px] tracking-[0.12em] text-brand uppercase">
-                  LIVE CARD PREVIEW // 手机卡片实时预览
+                <span className="font-mono text-[10px] tracking-[0.12em] font-bold text-[#18181b] uppercase">
+                  手机卡片实时预览
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onPreviewPost(currentPost)}
-                  className="text-[11px] text-steel hover:underline"
-                >
+                <button type="button" onClick={() => onPreviewPost(currentPost)} className="text-[11px] font-bold text-[#5B8DEF] hover:underline">
                   点开正文 →
                 </button>
               </div>
 
               <div
                 onClick={() => onPreviewPost(currentPost)}
-                className="rounded-xl p-4 border border-[var(--line-2)] cursor-pointer space-y-2.5"
-                style={{ background: currentPost.coverGradient }}
+                className="rounded-xl overflow-hidden border border-black/10 bg-white cursor-pointer"
               >
-                {currentPost.coverImage && (
-                  <img
-                    src={currentPost.coverImage}
-                    alt={currentPost.title}
-                    className="w-full h-32 object-cover rounded-lg"
-                  />
-                )}
-                <div className="flex items-center justify-between text-[10px] font-mono text-text/80">
-                  <span>{currentPost.issueNumber}</span>
-                  <span>{currentPost.date}</span>
+                <div className="relative aspect-[16/10] bg-[#18181b]">
+                  {currentPost.coverImage && <img src={currentPost.coverImage} alt={currentPost.title} className="w-full h-full object-cover" />}
+                  <span className={`absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] border ${TIER_LABELS[currentPost.accessTier].colorClass}`}>
+                    {TIER_LABELS[currentPost.accessTier].label}
+                  </span>
                 </div>
-                <h4 className="text-[15px] font-medium text-text leading-snug">
-                  {currentPost.title}
-                </h4>
-                <p className="text-[12px] text-text/80 line-clamp-2">
-                  {currentPost.subtitle}
-                </p>
-                {currentPost.styleRefCode && (
-                  <div className="p-2 rounded bg-black/45 font-mono text-[10px] text-steel truncate">
-                    {currentPost.styleRefCode}
+                <div className="p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-[10px] font-mono text-[#64646b]">
+                    <span>{currentPost.issueNumber}</span>
+                    <span>{currentPost.date}</span>
                   </div>
-                )}
+                  <h4 className="text-[14.5px] font-black text-[#18181b] leading-snug">{currentPost.title}</h4>
+                  <p className="text-[12px] text-[#64646b] line-clamp-2">{currentPost.subtitle}</p>
+                </div>
               </div>
             </div>
           )}
-
         </aside>
       </div>
     </div>

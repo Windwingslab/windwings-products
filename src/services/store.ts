@@ -1,10 +1,8 @@
 /**
- * 会员 / 订单 / 埋点 数据服务（V0.9 本地适配器）
- *
- * 当前所有数据存放在当前浏览器 localStorage，仅用于把产品流程和后台界面跑通。
- * V1 后端上线后，保持本文件导出的函数签名不变，把实现替换为调用后端 API 即可。
+ * 会员 / 订单 / 埋点 数据服务（支持后端 API 实时同步 + 静态预览本地兜底）
  */
-import { AccessTier, TIER_RANK } from '../content/siteCmsData';
+import { AccessTier, TIER_RANK, normalizeTierId } from '../content/siteCmsData';
+import { apiPostEvent, isBackendOnline } from './api';
 
 export type PaidTier = Exclude<AccessTier, 'free'>;
 
@@ -16,19 +14,52 @@ export interface MemberUser {
   source: string;
   tier: AccessTier;
   tierExpiresAt?: string;
+  isLifetime?: boolean;
+  isFrozen?: boolean;
+  freezeReason?: string;
   isDemo?: boolean;
+}
+
+export interface OrderAccessLog {
+  resource_type: string;
+  resource_id: string;
+  resource_title: string;
+  ip: string;
+  created_at: string;
 }
 
 export interface OrderRecord {
   id: string;
   userId: string;
+  userNickname?: string;
+  userPhone?: string;
   planId: PaidTier;
+  planName?: string;
+  billingType?: 'yearly' | 'lifetime';
   amount: number;
   status: 'pending' | 'paid' | 'refunded';
   channel: string;
+  agreedTermsAt?: string;
+  agreedIp?: string;
+  consumedAt?: string;
+  consumptionCount?: number;
+  refundStatus?: { eligible: boolean; reason: string };
+  accessLogs?: OrderAccessLog[];
   createdAt: string;
   paidAt?: string;
+  refundedAt?: string;
   isDemo?: boolean;
+}
+
+export interface ToolLicenseRecord {
+  id: string;
+  user_id: string;
+  tool_id: string;
+  tool_name: string;
+  license_key: string;
+  status: string;
+  created_at: string;
+  expires_at?: string;
 }
 
 export type EventType = 'page_view' | 'view_pricing' | 'click_cta' | 'register' | 'checkout_start' | 'paid';
@@ -45,16 +76,20 @@ export interface TrackEvent {
 }
 
 const K = {
-  users: 'fry_users',
-  orders: 'fry_orders',
-  events: 'fry_events',
-  session: 'fry_session',
+  users: 'fry_users_v2',
+  orders: 'fry_orders_v2',
+  events: 'fry_events_v2',
+  session: 'fry_session_v2',
   anon: 'fry_anon',
   source: 'fry_source',
 };
 
-export const PLAN_PRICES: Record<PaidTier, number> = { tier199: 199, tier998: 998, tier3999: 3999 };
-export const PLAN_NAMES: Record<PaidTier, string> = { tier199: '199 基础会员', tier998: '998 全课通', tier3999: '3999 合伙人' };
+export const PLAN_PRICES: Record<PaidTier, number> = { starter: 268, pro: 698, vip: 3980 };
+export const PLAN_NAMES: Record<PaidTier, string> = {
+  starter: '年费创作者会员',
+  pro: '全课通永久会员',
+  vip: '风哥私域 · 黑金 VIP',
+};
 
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -70,7 +105,7 @@ function write(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
-function emitSession() {
+export function emitSession() {
   window.dispatchEvent(new Event('fry-session'));
 }
 
@@ -102,13 +137,18 @@ export function getSource(): string {
   return source;
 }
 
-// —— 埋点 ——
+// —— 埋点（后端在线时实时写入数据库，离线时写入本地） ——
 export function track(type: EventType, path: string = window.location.hash.replace(/^#/, '') || '/') {
+  const cleanPath = path.split('?')[0];
+  if (isBackendOnline()) {
+    void apiPostEvent({ type, path: cleanPath, anonId: getAnonId(), source: getSource() });
+    return;
+  }
   const events = read<TrackEvent[]>(K.events, []);
   events.push({
     id: uid('ev'),
     type,
-    path: path.split('?')[0],
+    path: cleanPath,
     anonId: getAnonId(),
     userId: getSession()?.id,
     source: getSource(),
@@ -117,12 +157,20 @@ export function track(type: EventType, path: string = window.location.hash.repla
   write(K.events, events.slice(-8000));
 }
 
-// —— 会话与账号 ——
+// —— 离线演示兜底会话与账号 ——
 export function listUsers(): MemberUser[] {
-  return read<MemberUser[]>(K.users, []);
+  return read<MemberUser[]>(K.users, []).map((u) => ({ ...u, tier: normalizeTierId(u.tier) }));
 }
 function saveUsers(users: MemberUser[]) {
   write(K.users, users);
+}
+
+function withExpiry(user: MemberUser): MemberUser {
+  if (user.isFrozen) return { ...user, tier: 'free' };
+  if (user.tier !== 'free' && !user.isLifetime && user.tierExpiresAt && new Date(user.tierExpiresAt) < new Date()) {
+    return { ...user, tier: 'free' };
+  }
+  return user;
 }
 
 export function getSession(): MemberUser | null {
@@ -130,13 +178,6 @@ export function getSession(): MemberUser | null {
   if (!id) return null;
   const user = listUsers().find((u) => u.id === id) || null;
   return user ? withExpiry(user) : null;
-}
-
-function withExpiry(user: MemberUser): MemberUser {
-  if (user.tier !== 'free' && user.tierExpiresAt && new Date(user.tierExpiresAt) < new Date()) {
-    return { ...user, tier: 'free' };
-  }
-  return user;
 }
 
 export function loginWithPhone(phone: string, nickname?: string): { user: MemberUser; isNew: boolean } {
@@ -167,53 +208,65 @@ export function logout() {
 }
 
 export function userHasTier(user: MemberUser | null, required: AccessTier): boolean {
-  if (required === 'free') return true;
-  if (!user) return false;
-  return TIER_RANK[withExpiry(user).tier] >= TIER_RANK[required];
+  const req = normalizeTierId(required);
+  if (req === 'free') return true;
+  if (!user || user.isFrozen) return false;
+  return TIER_RANK[normalizeTierId(withExpiry(user).tier)] >= TIER_RANK[req];
 }
 
-// —— 订单 ——
+// —— 订单（静态预览模式兜底） ——
 export function listOrders(): OrderRecord[] {
-  return read<OrderRecord[]>(K.orders, []);
+  return read<OrderRecord[]>(K.orders, []).map((o) => ({
+    ...o,
+    planId: (normalizeTierId(o.planId) === 'free' ? 'starter' : normalizeTierId(o.planId)) as PaidTier,
+  }));
 }
 function saveOrders(orders: OrderRecord[]) {
   write(K.orders, orders);
 }
 
-export function createOrder(planId: PaidTier, channel = '托管平台'): OrderRecord {
+export function createOrder(planId: PaidTier, amount?: number, channel = '企业微信', billingType: 'yearly' | 'lifetime' = 'yearly'): OrderRecord {
   const user = getSession();
   if (!user) throw new Error('请先登录');
+  const now = new Date().toISOString();
   const order: OrderRecord = {
     id: `FRY${Date.now().toString().slice(-8)}`,
     userId: user.id,
     planId,
-    amount: PLAN_PRICES[planId],
+    planName: PLAN_NAMES[planId],
+    billingType,
+    amount: amount ?? PLAN_PRICES[planId],
     status: 'pending',
     channel,
-    createdAt: new Date().toISOString(),
+    agreedTermsAt: now,
+    createdAt: now,
   };
   saveOrders([...listOrders(), order]);
   track('checkout_start');
   return order;
 }
 
-function grantTier(userId: string, tier: PaidTier) {
+function grantTier(userId: string, tier: PaidTier, billingType: 'yearly' | 'lifetime' = 'yearly') {
   const users = listUsers();
   const idx = users.findIndex((u) => u.id === userId);
   if (idx < 0) return;
   const current = withExpiry(users[idx]);
-  const base =
-    current.tier === tier && current.tierExpiresAt && new Date(current.tierExpiresAt) > new Date()
-      ? new Date(current.tierExpiresAt)
-      : new Date();
-  base.setFullYear(base.getFullYear() + 1);
+  const isLifetime = billingType === 'lifetime' || Boolean(current.isLifetime);
+  let tierExpiresAt: string | undefined;
+  if (!isLifetime) {
+    const base =
+      current.tier === tier && current.tierExpiresAt && new Date(current.tierExpiresAt) > new Date()
+        ? new Date(current.tierExpiresAt)
+        : new Date();
+    base.setFullYear(base.getFullYear() + 1);
+    tierExpiresAt = base.toISOString();
+  }
   const newTier = TIER_RANK[tier] >= TIER_RANK[current.tier] ? tier : current.tier;
-  users[idx] = { ...users[idx], tier: newTier, tierExpiresAt: base.toISOString() };
+  users[idx] = { ...users[idx], tier: newTier, tierExpiresAt, isLifetime };
   saveUsers(users);
   emitSession();
 }
 
-/** 后台：标记订单已支付并开通 1 年会员 */
 export function markOrderPaid(orderId: string) {
   const orders = listOrders();
   const order = orders.find((o) => o.id === orderId);
@@ -221,7 +274,7 @@ export function markOrderPaid(orderId: string) {
   order.status = 'paid';
   order.paidAt = new Date().toISOString();
   saveOrders(orders);
-  grantTier(order.userId, order.planId);
+  grantTier(order.userId, order.planId, order.billingType || (order.planId === 'pro' ? 'lifetime' : 'yearly'));
   const events = read<TrackEvent[]>(K.events, []);
   events.push({ id: uid('ev'), type: 'paid', path: '/pricing', anonId: 'admin', userId: order.userId, source: '后台', ts: order.paidAt });
   write(K.events, events.slice(-8000));
@@ -232,15 +285,18 @@ export function markOrderRefunded(orderId: string) {
   const order = orders.find((o) => o.id === orderId);
   if (!order) return;
   order.status = 'refunded';
+  order.refundedAt = new Date().toISOString();
   saveOrders(orders);
 }
 
-/** 后台：手动开通（线下收款时使用），会生成一笔“手动开通”订单便于对账 */
 export function grantMembershipManually(userId: string, tier: PaidTier) {
+  const billingType = tier === 'pro' ? 'lifetime' : 'yearly';
   const order: OrderRecord = {
     id: `FRY${Date.now().toString().slice(-8)}`,
     userId,
     planId: tier,
+    planName: PLAN_NAMES[tier],
+    billingType,
     amount: PLAN_PRICES[tier],
     status: 'pending',
     channel: '手动开通',
@@ -254,7 +310,7 @@ export function revokeMembership(userId: string) {
   const users = listUsers();
   const idx = users.findIndex((u) => u.id === userId);
   if (idx < 0) return;
-  users[idx] = { ...users[idx], tier: 'free', tierExpiresAt: undefined };
+  users[idx] = { ...users[idx], tier: 'free', tierExpiresAt: undefined, isLifetime: false };
   saveUsers(users);
   emitSession();
 }
@@ -303,7 +359,6 @@ export function computeMetrics(from: Date, to: Date): MetricsResult {
 
   const distinct = (type: EventType) => new Set(events.filter((e) => e.type === type).map(visitorId)).size;
 
-  // daily series
   const daily: MetricsResult['daily'] = [];
   const cursor = new Date(from);
   cursor.setHours(0, 0, 0, 0);
@@ -319,7 +374,6 @@ export function computeMetrics(from: Date, to: Date): MetricsResult {
     cursor.setDate(cursor.getDate() + 1);
   }
 
-  // sources
   const sourceMap = new Map<string, { uv: Set<string>; reg: number; pay: Set<string> }>();
   views.forEach((e) => {
     const s = sourceMap.get(e.source) || { uv: new Set(), reg: 0, pay: new Set() };
@@ -343,9 +397,10 @@ export function computeMetrics(from: Date, to: Date): MetricsResult {
   views.forEach((e) => pageMap.set(e.path, (pageMap.get(e.path) || 0) + 1));
 
   const now = new Date();
-  const activeMembers: Record<PaidTier, number> = { tier199: 0, tier998: 0, tier3999: 0 };
+  const activeMembers: Record<PaidTier, number> = { starter: 0, pro: 0, vip: 0 };
   users.forEach((u) => {
-    if (u.tier !== 'free' && u.tierExpiresAt && new Date(u.tierExpiresAt) > now) activeMembers[u.tier as PaidTier] += 1;
+    const active = u.tier !== 'free' && (u.isLifetime || (u.tierExpiresAt && new Date(u.tierExpiresAt) > now));
+    if (active && u.tier in activeMembers) activeMembers[u.tier as PaidTier] += 1;
   });
 
   return {
@@ -376,11 +431,10 @@ export function computeMetrics(from: Date, to: Date): MetricsResult {
   };
 }
 
-// —— 演示数据（仅用于预览后台界面，可一键清除） ——
 export function seedDemoData() {
   const sources = ['小红书', '抖音', '公众号', '直接访问', 'B站'];
   const paths = ['/', '/courses', '/tools', '/pricing', '/solo-company', '/about'];
-  const tiers: PaidTier[] = ['tier199', 'tier998', 'tier3999'];
+  const tiers: PaidTier[] = ['starter', 'pro', 'vip'];
   const events = read<TrackEvent[]>(K.events, []);
   const users = listUsers();
   const orders = listOrders();
@@ -416,7 +470,7 @@ export function seedDemoData() {
         };
         users.push(user);
         if (Math.random() < 0.35) {
-          const tier = tiers[Math.random() < 0.6 ? 0 : Math.random() < 0.8 ? 1 : 2];
+          const tier = tiers[Math.random() < 0.55 ? 0 : Math.random() < 0.85 ? 1 : 2];
           events.push({ id: uid('ev'), type: 'checkout_start', path: '/pricing', anonId, source, ts: ts.toISOString(), isDemo: true });
           const paid = Math.random() < 0.7;
           const expires = new Date(ts);
@@ -425,16 +479,19 @@ export function seedDemoData() {
             id: `DEMO${uid('').slice(-8).toUpperCase()}`,
             userId: user.id,
             planId: tier,
+            planName: PLAN_NAMES[tier],
+            billingType: tier === 'pro' ? 'lifetime' : 'yearly',
             amount: PLAN_PRICES[tier],
             status: paid ? 'paid' : 'pending',
-            channel: '托管平台',
+            channel: '企业微信',
             createdAt: ts.toISOString(),
             paidAt: paid ? ts.toISOString() : undefined,
             isDemo: true,
           });
           if (paid) {
             user.tier = tier;
-            user.tierExpiresAt = expires.toISOString();
+            if (tier === 'pro') user.isLifetime = true;
+            else user.tierExpiresAt = expires.toISOString();
           }
         }
       }

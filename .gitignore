@@ -5,3 +5,9 @@ dist-ssr
 .DS_Store
 本地直接预览-风人院个人站.html
 tsconfig.tsbuildinfo
+.env
+.env.*
+!.env.example
+server/.env
+server/data/
+server/uploads/

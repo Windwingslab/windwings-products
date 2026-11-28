@@ -1,10 +1,13 @@
 {
   "name": "windwings-products",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node server/src/index.mjs",
+    "dev:all": "node server/src/index.mjs & vite",
+    "test:security": "node --test server/test/security.test.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",

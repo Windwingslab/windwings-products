@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { computeMetrics, seedDemoData, clearDemoData, PLAN_NAMES, PaidTier } from '../../services/store';
-import { Info, TrendingUp, TrendingDown } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { computeMetrics, seedDemoData, clearDemoData, PLAN_NAMES, PaidTier, MetricsResult } from '../../services/store';
+import { apiAdminGetMetrics, isBackendOnline } from '../../services/api';
+import { Info, TrendingUp, TrendingDown, ShieldCheck } from 'lucide-react';
 
 type Preset = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'custom';
 
@@ -46,12 +47,22 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const yuan = (v: number) => `¥${v.toLocaleString('zh-CN')}`;
 
 export const Dashboard: React.FC = () => {
+  const online = isBackendOnline();
   const [preset, setPreset] = useState<Preset>('30d');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [version, setVersion] = useState(0);
+  const [serverData, setServerData] = useState<{ cur: MetricsResult; prev: MetricsResult } | null>(null);
 
-  const { cur, prev } = useMemo(() => {
+  useEffect(() => {
+    if (!online) return;
+    const [s, e] = rangeFor(preset, from, to);
+    apiAdminGetMetrics(s.toISOString(), e.toISOString())
+      .then((res) => setServerData(res as unknown as { cur: MetricsResult; prev: MetricsResult }))
+      .catch(() => setServerData(null));
+  }, [online, preset, from, to, version]);
+
+  const localData = useMemo(() => {
     const [s, e] = rangeFor(preset, from, to);
     const span = e.getTime() - s.getTime();
     const ps = new Date(s.getTime() - span - 1);
@@ -59,6 +70,8 @@ export const Dashboard: React.FC = () => {
     return { cur: computeMetrics(s, e), prev: computeMetrics(ps, pe) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, from, to, version]);
+
+  const { cur, prev } = online && serverData ? serverData : localData;
 
   const kpis = [
     { label: '浏览量 PV', value: cur.pv.toLocaleString(), now: cur.pv, before: prev.pv },
@@ -75,20 +88,27 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3 rounded-2xl bg-[#FFFCC2] border border-[#E9DC4A] p-4 text-[13px] leading-relaxed">
-        <Info className="w-4 h-4 mt-0.5 shrink-0" />
-        <div className="flex-1">
-          <strong>数据来源：当前浏览器。</strong>后端上线前，这里只统计本机产生的浏览、注册和订单，用来验证指标口径和看板设计。后端（V1）接入后会自动切换成全站真实数据，界面不变。
-          <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => { seedDemoData(); setVersion((v) => v + 1); }} className="px-3 py-1 rounded-full bg-[#18181b] text-white text-[12px] font-bold">
-              生成 30 天演示数据
-            </button>
-            <button type="button" onClick={() => { clearDemoData(); setVersion((v) => v + 1); }} className="px-3 py-1 rounded-full bg-white border border-black/15 text-[12px] font-bold">
-              清除演示数据
-            </button>
+      {online ? (
+        <div className="flex items-center gap-3 rounded-2xl bg-[#D1F48C]/60 border border-[#7CB518]/30 px-4 py-3 text-[13px] font-bold text-[#273416]">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          <span>已接入实时服务端数据库：以下 PV / UV / 注册 / 付费 / GMV 均为全站多端真实统计。</span>
+        </div>
+      ) : (
+        <div className="flex items-start gap-3 rounded-2xl bg-[#FFFCC2] border border-[#E9DC4A] p-4 text-[13px] leading-relaxed">
+          <Info className="w-4 h-4 mt-0.5 shrink-0" />
+          <div className="flex-1">
+            <strong>静态预览模式（本机数据）。</strong>接入阿里云后端后会自动切换为全站真实访客与成交数据。
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={() => { seedDemoData(); setVersion((v) => v + 1); }} className="px-3 py-1 rounded-full bg-[#18181b] text-white text-[12px] font-bold">
+                生成 30 天演示数据
+              </button>
+              <button type="button" onClick={() => { clearDemoData(); setVersion((v) => v + 1); }} className="px-3 py-1 rounded-full bg-white border border-black/15 text-[12px] font-bold">
+                清除演示数据
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {PRESETS.map((p) => (
@@ -208,10 +228,10 @@ export const Dashboard: React.FC = () => {
         <div className="rounded-2xl bg-white border border-black/[0.08] p-5">
           <h3 className="text-[15px] font-black mb-3">当前有效会员</h3>
           <ul className="space-y-2">
-            {(Object.keys(cur.activeMembers) as PaidTier[]).map((t) => (
+            {(['starter', 'pro', 'vip'] as PaidTier[]).map((t) => (
               <li key={t} className="flex justify-between items-center rounded-xl bg-[#F4F4F4] px-3 py-2.5">
                 <span className="text-[13px] font-bold">{PLAN_NAMES[t]}</span>
-                <span className="text-[18px] font-black tabular-nums">{cur.activeMembers[t]}</span>
+                <span className="text-[18px] font-black tabular-nums">{cur.activeMembers[t] || 0}</span>
               </li>
             ))}
           </ul>

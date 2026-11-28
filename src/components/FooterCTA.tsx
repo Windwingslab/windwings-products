@@ -23,8 +23,8 @@ export const FooterCTA: React.FC<{ site: SiteContent }> = ({ site }) => {
 
   const columns = [
     { title: '产品', links: [['课程专区', '#/courses'], ['工具与素材', '#/tools'], ['每日选题', '#/solo-company']] },
-    { title: '会员', links: [['会员方案', '#/pricing'], ['注册 / 登录', '#/login'], ['我的会员', '#/me']] },
-    { title: '关于', links: [['关于风哥', '#/about'], ['风翮公司官网', 'https://windwingslab.github.io/windwings-website/']] },
+    { title: '会员与规则', links: [['会员方案', '#/pricing'], ['我的会员', '#/me'], ['防白嫖退款规则', '#/refund']] },
+    { title: '关于与协议', links: [['关于风哥', '#/about'], ['用户协议', '#/terms'], ['隐私政策', '#/privacy'], ['风翮公司官网', 'https://windwingslab.github.io/windwings-website/']] },
   ];
 
   return (
@@ -84,7 +84,7 @@ export const FooterCTA: React.FC<{ site: SiteContent }> = ({ site }) => {
               </a>
               <span className="inline-flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-[#D1F48C]" />
-                微信：{footer.wechat}
+                企业微信：{footer.wechat}
               </span>
             </div>
           </div>
@@ -110,8 +110,9 @@ export const FooterCTA: React.FC<{ site: SiteContent }> = ({ site }) => {
             ))}
           </div>
         </div>
-        <div className="pt-6 text-[12px] text-white/40">
-          © {new Date().getFullYear()} {footer.copyright}
+        <div className="pt-6 flex flex-wrap items-center justify-between gap-2 text-[12px] text-white/40">
+          <span>© {new Date().getFullYear()} {footer.copyright}</span>
+          <span>国内阿里云加密服务 · 海外 Cloudflare 加速</span>
         </div>
       </footer>
     </div>

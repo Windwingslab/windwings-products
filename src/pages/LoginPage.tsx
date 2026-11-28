@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { loginWithPhone } from '../services/store';
+import { emitSession, getAnonId, getSource, loginWithPhone } from '../services/store';
+import { apiLoginUser, apiSendSmsCode, isBackendOnline } from '../services/api';
 import { getHashQuery, navigate } from '../services/route';
 import { Orb } from '../components/Orb';
 import { ArrowRight, Smartphone, MessageCircle, ShieldCheck } from 'lucide-react';
 
 const DEMO_CODE = '000000';
 
-export const LoginPage: React.FC<{ brandName: string }> = ({ brandName }) => {
+export const LoginPage: React.FC<{ brandName: string; onAuthRefresh?: () => Promise<void> }> = ({ brandName, onAuthRefresh }) => {
+  const online = isBackendOnline();
   const query = getHashQuery();
   const next = query.get('next') || '/me';
   const plan = query.get('plan');
@@ -14,19 +16,61 @@ export const LoginPage: React.FC<{ brandName: string }> = ({ brandName }) => {
   const [code, setCode] = useState('');
   const [nickname, setNickname] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const [devHint, setDevHint] = useState('');
   const [agree, setAgree] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const phoneOk = /^1\d{10}$/.test(phone);
 
-  const submit = (e: React.FormEvent) => {
+  const handleSendCode = async () => {
+    setError('');
+    if (!phoneOk) return;
+    if (online) {
+      try {
+        const res = await apiSendSmsCode(phone);
+        setCodeSent(true);
+        setDevHint(res.devCode ? `当前为后端调试短信模式，验证码：${res.devCode}` : '验证码已发送至您的手机，5 分钟内有效。');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '发送验证码失败');
+      }
+    } else {
+      setCodeSent(true);
+      setDevHint(`当前为静态预览模式，请输入测试验证码 ${DEMO_CODE}。`);
+    }
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!phoneOk) return setError('请输入 11 位手机号');
-    if (code !== DEMO_CODE) return setError('验证码不正确');
-    if (!agree) return setError('请先阅读并同意用户协议与隐私政策');
-    loginWithPhone(phone, nickname);
-    navigate(plan ? `${next}?plan=${plan}` : next);
+    if (!agree) return setError('请先阅读并同意用户服务协议、隐私政策与退款规则');
+    setBusy(true);
+    try {
+      if (online) {
+        await apiLoginUser({
+          phone,
+          code,
+          nickname,
+          source: getSource(),
+          anonId: getAnonId(),
+          agreeTerms: true,
+        });
+        if (onAuthRefresh) await onAuthRefresh();
+        emitSession();
+      } else {
+        if (code !== DEMO_CODE) {
+          setBusy(false);
+          return setError(`静态预览模式验证码为 ${DEMO_CODE}`);
+        }
+        loginWithPhone(phone, nickname);
+      }
+      navigate(plan ? `${next}?plan=${plan}` : next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '登录失败');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -45,8 +89,8 @@ export const LoginPage: React.FC<{ brandName: string }> = ({ brandName }) => {
             </h1>
             <ul className="space-y-1.5 text-[14px] font-medium text-[#18181b]/75">
               <li>· 免费阅读公开课程与每日选题</li>
-              <li>· 开通会员后自动解锁对应内容</li>
-              <li>· 随时查看会员到期日与订单</li>
+              <li>· 开通会员后服务端自动解密图文与高清视频</li>
+              <li>· 会员中心一键领取自研工具正版授权码</li>
             </ul>
           </div>
         </div>
@@ -84,15 +128,15 @@ export const LoginPage: React.FC<{ brandName: string }> = ({ brandName }) => {
               <button
                 type="button"
                 disabled={!phoneOk}
-                onClick={() => setCodeSent(true)}
+                onClick={() => void handleSendCode()}
                 className="px-4 rounded-xl bg-[#F4F4F4] text-[13px] font-bold disabled:opacity-40"
               >
                 {codeSent ? '重新获取' : '获取验证码'}
               </button>
             </div>
-            {codeSent && (
-              <p className="text-[12px] text-[#9A6B00] bg-[#FFFCC2] rounded-lg px-3 py-2">
-                短信验证将在后端上线后启用。当前为体验版，请输入 {DEMO_CODE}。
+            {codeSent && devHint && (
+              <p className="text-[12px] text-[#9A6B00] bg-[#FFFCC2] rounded-lg px-3 py-2 font-bold">
+                {devHint}
               </p>
             )}
           </label>
@@ -109,24 +153,29 @@ export const LoginPage: React.FC<{ brandName: string }> = ({ brandName }) => {
 
           <label className="flex items-start gap-2 text-[12.5px] text-[#64646b]">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 accent-[#18181b]" />
-            <span>我已阅读并同意《用户协议》与《隐私政策》（正式文本随后端一同上线）</span>
+            <span>
+              我已阅读并同意{' '}
+              <a href="#/terms" className="text-[#18181b] font-bold underline">《用户服务协议》</a>、
+              <a href="#/privacy" className="text-[#18181b] font-bold underline">《隐私政策》</a> 与{' '}
+              <a href="#/refund" className="text-[#18181b] font-bold underline">《退款规则》</a>
+            </span>
           </label>
 
           {error && <p className="text-[13px] font-bold text-[#C0262D]">{error}</p>}
 
-          <button type="submit" className="ploy-btn-primary w-full !py-4">
-            登录 / 注册
+          <button type="submit" disabled={busy} className="ploy-btn-primary w-full !py-4 disabled:opacity-50">
+            {busy ? '登录中…' : '登录 / 注册'}
             <ArrowRight className="w-4 h-4" />
           </button>
 
           <button type="button" disabled className="w-full py-3 rounded-full border border-black/10 text-[14px] font-bold text-[#64646b] inline-flex items-center justify-center gap-2 cursor-not-allowed">
             <MessageCircle className="w-4 h-4 text-[#07C160]" />
-            微信扫码登录（即将开放）
+            微信扫码登录（接入微信开放平台后开放）
           </button>
 
           <p className="flex items-center gap-1.5 text-[11.5px] text-[#64646b]">
             <ShieldCheck className="w-3.5 h-3.5" />
-            体验版数据仅保存在当前浏览器，不会上传。
+            {online ? '已连接加密服务端（HttpOnly 加密会话保护）。' : '当前为静态预览模式，数据仅保存在本机。'}
           </p>
         </form>
       </div>

@@ -9,22 +9,44 @@ const LABELS: Record<string, string> = {
   secondaryCta: '次按钮', gallery: '视觉展台', badge: '角标', image: '图片', sref: '风格码', pillars: '四大板块',
   items: '条目', tag: '标签', desc: '描述', workbench: '工作台', sliderBefore: '对比滑块 · 左侧文字',
   sliderAfter: '对比滑块 · 右侧文字', sliderImage: '对比滑块 · 图片', daily: '每日更新区', linkLabel: '链接文字',
-  personas: '适合谁', pain: '痛点', outcome: '收获', path: '推荐方案', pricingTeaser: '价格入口', faq: '常见问题',
+  personas: '适合谁', pain: '痛点', outcome: '收获', path: '推荐方案', faq: '常见问题',
   q: '问题', a: '回答', closing: '页尾收尾区', promptText: '引导语', promptLink: '引导链接', pages: '其他页面',
   courses: '课程页', tools: '工具页', solo: '一人公司页', pricing: '价格页', comparison: '权益对比表',
-  feature: '权益', t199: '199 档', t998: '998 档', t3999: '3999 档', about: '关于页', role: '身份',
-  statementTitle: '自述标题', paragraphs: '自述段落', highlights: '要点', timeline: '履历', period: '时间段',
-  org: '机构', footer: '页脚', description: '简介', email: '邮箱', wechat: '微信', copyright: '版权文字',
-  id: 'ID（不可改）', shortTitle: '卡片标题（单行）', englishName: '英文名', category: '分类', summary: '简介',
+  feature: '权益', starter: '年费档 (¥268)', pro: '永久全课通 (¥698)', vip: '黑金 VIP (¥3980)', about: '关于页', role: '身份',
+  statementTitle: '自述标题', paragraphs: '自述段落', highlights: '要点', timeline: '履历', period: '周期展示文案',
+  org: '机构', footer: '页脚', description: '简介', email: '邮箱', wechat: '微信 / 企业微信', copyright: '版权文字',
+  id: 'ID（系统标识，不可改）', shortTitle: '卡片标题（单行）', englishName: '英文名', category: '分类', summary: '简介',
   coverImage: '封面图', features: '功能点', unlockTier: '解锁等级', unlockLabel: '解锁说明', directUrl: '直达链接',
-  isBaseThree: '属于 199 基础三件套', type: '类型', spec: '规格', priceLabel: '价格说明', previewCode: '预览代码',
-  price: '价格', featured: '标记为“最受欢迎”', ctaText: '按钮文字', purchaseUrl: '购买链接（托管平台）',
+  isBaseThree: '属于基础 3 款工具', type: '类型', spec: '规格', priceLabel: '价格说明', previewCode: '预览代码',
+  price: '现价（元，活动期可随时改）', originalPrice: '划线原价（做活动锚定用，如 698，可留空）', promoBadge: '活动角标（如 限时特惠）',
+  billingType: '计费类型（yearly 年费 / lifetime 永久）', featured: '标记为“主推方案”', ctaText: '按钮文字',
+  purchaseUrl: '外部收款链接（留 TODO 则走微信支付/企业微信）',
+  terms: '用户服务协议', privacy: '隐私政策', refund: '虚拟商品防白嫖与退款规则',
+  updatedAt: '更新日期', sections: '条款章节', heading: '章节标题', body: '正文内容',
 };
 
-const ENUMS: Record<string, string[]> = {
-  unlockTier: ['free', 'tier199', 'tier998', 'tier3999'],
-  category: ['AI 效率工具', 'AE 视觉插件', '工作台系统'],
-  type: ['纹理素材', '风格码库', '提示词库', 'Notion 模板'],
+const ENUMS: Record<string, { value: string; label: string }[]> = {
+  unlockTier: [
+    { value: 'free', label: 'free（免费公开）' },
+    { value: 'starter', label: 'starter（年费会员）' },
+    { value: 'pro', label: 'pro（全课通永久）' },
+    { value: 'vip', label: 'vip（黑金 VIP）' },
+  ],
+  billingType: [
+    { value: 'yearly', label: 'yearly（按年订阅 · 到期续费）' },
+    { value: 'lifetime', label: 'lifetime（一次买断 · 永久有效）' },
+  ],
+  category: [
+    { value: 'AI 效率工具', label: 'AI 效率工具' },
+    { value: 'AE 视觉插件', label: 'AE 视觉插件' },
+    { value: '工作台系统', label: '工作台系统' },
+  ],
+  type: [
+    { value: '纹理素材', label: '纹理素材' },
+    { value: '风格码库', label: '风格码库' },
+    { value: '提示词库', label: '提示词库' },
+    { value: 'Notion 模板', label: 'Notion 模板' },
+  ],
 };
 
 /** 字数上限（超出时提示，防止标题断行） */
@@ -83,14 +105,14 @@ const ImageField: React.FC<{ value: string; onChange: (v: string) => void }> = (
 const StringField: React.FC<{ k: string; path: string; value: string; onChange: (v: string) => void }> = ({ k, path, value, onChange }) => {
   const limit = limitFor(path, k);
   const over = limit !== undefined && value.length > limit;
-  const long = value.length > 40 || k === 'a' || k === 'desc' || k === 'summary' || k === 'description';
+  const long = value.length > 40 || k === 'a' || k === 'desc' || k === 'summary' || k === 'description' || k === 'body';
   if (k === 'id') return <input className={`${inputCls} bg-[#F4F4F4]`} value={value} readOnly />;
   if (ENUMS[k]) {
     return (
       <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
         {ENUMS[k].map((o) => (
-          <option key={o} value={o}>
-            {o}
+          <option key={o.value} value={o.value}>
+            {o.label}
           </option>
         ))}
       </select>
@@ -99,7 +121,7 @@ const StringField: React.FC<{ k: string; path: string; value: string; onChange: 
   return (
     <div className="space-y-1">
       {long ? (
-        <textarea rows={3} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} />
+        <textarea rows={k === 'body' ? 5 : 3} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} />
       ) : (
         <input className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} />
       )}

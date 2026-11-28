@@ -15,6 +15,7 @@ import {
   Copy,
   Check,
   Search,
+  Video,
 } from 'lucide-react';
 
 interface CoursesPageProps {
@@ -126,6 +127,11 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                     >
                       {tier.label}
                     </span>
+                    {course.hasVideo && (
+                      <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-black/75 text-[#FFFA64] text-[10px] font-bold inline-flex items-center gap-1">
+                        <Video className="w-3 h-3" /> 加密视频
+                      </span>
+                    )}
                   </div>
 
                   <div className="p-5 space-y-2">
@@ -227,6 +233,11 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
                     >
                       {tier.label}
                     </span>
+                    {lesson.hasVideo && (
+                      <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-black/75 text-[#FFFA64] text-[10px] font-bold inline-flex items-center gap-1">
+                        <Video className="w-3 h-3" /> 加密视频
+                      </span>
+                    )}
                   </div>
 
                   <div className="p-5 space-y-2.5">

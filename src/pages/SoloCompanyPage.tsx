@@ -11,7 +11,7 @@ export const SoloCompanyPage: React.FC<SoloCompanyPageProps> = ({ cms, onSelectP
   const [copied, setCopied] = useState<string | null>(null);
   const page = cms.site.pages.solo;
   const topics = cms.posts.filter((p) => p.category === 'daily_topic');
-  const partner = cms.membershipTiers.find((t) => t.id === 'tier3999');
+  const vipTier = cms.membershipTiers.find((t) => t.id === 'vip');
 
   const copy = (code: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -68,20 +68,20 @@ export const SoloCompanyPage: React.FC<SoloCompanyPageProps> = ({ cms, onSelectP
         })}
       </section>
 
-      {partner && (
+      {vipTier && (
         <section className="max-w-[1240px] mx-auto rounded-[24px] bg-[#18181b] text-white p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-3">
-            <span className="inline-block px-3 py-1 rounded-full bg-[#FFFA64] text-[#18181b] text-[12px] font-bold">{partner.badge}</span>
-            <h2 className="text-[28px] sm:text-[38px] font-black tracking-[-0.03em]">{partner.name}</h2>
-            <p className="text-white/65">{partner.tagline}</p>
+            <span className="inline-block px-3 py-1 rounded-full bg-[#FFFA64] text-[#18181b] text-[12px] font-bold">{vipTier.badge}</span>
+            <h2 className="text-[28px] sm:text-[38px] font-black tracking-[-0.03em]">{vipTier.name}</h2>
+            <p className="text-white/65">{vipTier.tagline}</p>
             <a href="#/pricing" className="ploy-btn-secondary !mt-4">
-              查看方案 ¥{partner.price}
-              {partner.period}
+              查看方案 ¥{vipTier.price}
+              {vipTier.period}
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>
           <ul className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {partner.highlights.map((h, i) => (
+            {vipTier.highlights.map((h, i) => (
               <li key={i} className="rounded-2xl bg-white/[0.06] border border-white/10 p-5 text-[14.5px] leading-relaxed">
                 <span className="block text-[#FFFA64] font-mono text-[12px] font-bold mb-1">0{i + 1}</span>
                 {h}

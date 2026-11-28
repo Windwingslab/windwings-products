@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { SiteCmsDatabase, ArticlePost, TIER_LABELS } from '../content/siteCmsData';
 import { Orb } from '../components/Orb';
-import { ArrowRight, ArrowUpRight, Copy, Check, ChevronDown, PlayCircle } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Copy, Check, ChevronDown, PlayCircle, Video } from 'lucide-react';
 
 interface HomePageProps {
   cms: SiteCmsDatabase;
@@ -22,7 +22,7 @@ const SectionHead: React.FC<{ eyebrow: string; title: string; subtitle?: string;
 );
 
 export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
-  const { hero, pillars, workbench, daily, personas, pricingTeaser, faq } = cms.site.home;
+  const { hero, pillars, workbench, daily, personas, faq } = cms.site.home;
   const [slide, setSlide] = useState(0);
   const [tab, setTab] = useState(0);
   const [slider, setSlider] = useState(52);
@@ -71,7 +71,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
               <a
                 key={chip.label + i}
                 href={chip.href}
-                className={`chip-pop inline-flex items-center gap-2 pl-2 pr-4 py-2 rounded-full border border-black/[0.08] bg-white text-[14px] font-bold hover:-translate-y-0.5 hover:shadow-md transition-all`}
+                className="chip-pop inline-flex items-center gap-2 pl-2 pr-4 py-2 rounded-full border border-black/[0.08] bg-white text-[14px] font-bold hover:-translate-y-0.5 hover:shadow-md transition-all"
                 style={{ animationDelay: `${0.35 + i * 0.07}s` }}
               >
                 <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${PILL[i % 4]}`}>{chip.emoji}</span>
@@ -242,6 +242,11 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                         <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
                           {post.coverImage && <img src={post.coverImage} alt={post.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
                           <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[11px] font-bold">{post.issueNumber}</span>
+                          {post.hasVideo && (
+                            <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-[#18181b]/85 text-[#FFFA64] text-[10.5px] font-bold inline-flex items-center gap-1">
+                              <Video className="w-3 h-3" /> 视频课
+                            </span>
+                          )}
                         </div>
                         <div className="p-4 flex items-center justify-between gap-2">
                           <h4 className="text-[15.5px] font-black truncate">{post.title}</h4>
@@ -287,6 +292,11 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                   <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
                     {post.coverImage && <img src={post.coverImage} alt="" loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
                     <span className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] border ${tier.colorClass}`}>{tier.label}</span>
+                    {post.hasVideo && (
+                      <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-black/75 text-[#FFFA64] text-[10.5px] font-bold inline-flex items-center gap-1">
+                        <Video className="w-3 h-3" /> 加密视频
+                      </span>
+                    )}
                   </div>
                   <div className="p-5">
                     <div className="text-[11px] font-mono text-[#64646b]">{post.issueNumber}</div>
@@ -300,7 +310,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
         </div>
       </section>
 
-      {/* —— 适合谁 —— */}
+      {/* —— 适合谁（会员方案已按要求从首页移除，仅保留在独立 #/pricing 页面） —— */}
       <section className="px-4 sm:px-6">
         <div className="max-w-[1240px] mx-auto space-y-8">
           <SectionHead eyebrow={personas.eyebrow} title={personas.title} subtitle={personas.subtitle} />
@@ -315,43 +325,9 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                 <div className="p-5 space-y-3 flex-1 flex flex-col">
                   <p className="text-[13.5px] text-[#64646b]">{p.pain}</p>
                   <p className="text-[14px] font-bold flex-1">→ {p.outcome}</p>
-                  <a href="#/pricing" className={`self-start px-3 py-1 rounded-full text-[12px] font-bold ${PILL[i % 4]}`}>{p.path}</a>
+                  <a href="#/courses" className={`self-start px-3 py-1 rounded-full text-[12px] font-bold ${PILL[i % 4]}`}>{p.path}</a>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* —— 价格入口 —— */}
-      <section className="px-4 sm:px-6">
-        <div className="max-w-[1240px] mx-auto space-y-8">
-          <SectionHead
-            eyebrow={pricingTeaser.eyebrow}
-            title={pricingTeaser.title}
-            subtitle={pricingTeaser.subtitle}
-            action={
-              <a href="#/pricing" className="ploy-btn-secondary shrink-0">
-                {pricingTeaser.linkLabel}
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            }
-          />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {cms.membershipTiers.map((t, i) => (
-              <a
-                key={t.id}
-                href="#/pricing"
-                className={`rounded-[24px] p-6 border transition-all hover:-translate-y-1 ${t.featured ? 'bg-[#18181b] text-white border-[#18181b]' : 'bg-white border-black/[0.08]'}`}
-              >
-                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${[PILL[1], PILL[2], PILL[3]][i % 3]}`}>{t.badge}</span>
-                <div className="mt-4 flex items-baseline gap-1">
-                  <span className="text-[44px] font-black tracking-[-0.04em] tabular-nums">¥{t.price}</span>
-                  <span className={`text-[13px] font-bold ${t.featured ? 'text-white/60' : 'text-[#64646b]'}`}>{t.period}</span>
-                </div>
-                <div className="text-[17px] font-black mt-1">{t.name}</div>
-                <p className={`text-[13.5px] mt-1 ${t.featured ? 'text-white/70' : 'text-[#64646b]'}`}>{t.tagline}</p>
-              </a>
             ))}
           </div>
         </div>

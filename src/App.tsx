@@ -9,8 +9,10 @@ import {
   clearDraft,
   isPreviewMode,
   setPreviewMode,
+  normalizeDb,
 } from './content/siteCmsData';
 import { getSession, track, MemberUser } from './services/store';
+import { apiFetchMe, apiFetchPublicCms, isBackendOnline, probeBackend } from './services/api';
 import { getHashPath } from './services/route';
 import { Header } from './components/Header';
 import { FooterCTA } from './components/FooterCTA';
@@ -24,6 +26,7 @@ import { AboutPage } from './pages/AboutPage';
 import { LoginPage } from './pages/LoginPage';
 import { MemberPage } from './pages/MemberPage';
 import { AdminPage } from './pages/AdminPage';
+import { LegalPage } from './pages/LegalPage';
 
 export const App: React.FC = () => {
   const [path, setPath] = useState(() => getHashPath());
@@ -33,21 +36,58 @@ export const App: React.FC = () => {
   const [preview, setPreview] = useState(() => isPreviewMode());
   const [session, setSession] = useState<MemberUser | null>(() => getSession());
   const [modalPost, setModalPost] = useState<ArticlePost | null>(null);
+  const [modalAdminPreview, setModalAdminPreview] = useState(false);
+
+  const refreshAuth = async () => {
+    if (isBackendOnline()) {
+      try {
+        const me = await apiFetchMe();
+        setSession((me.user as unknown as MemberUser) || null);
+      } catch {
+        setSession(null);
+      }
+    } else {
+      setSession(getSession());
+    }
+  };
 
   useEffect(() => {
-    fetchPublishedDb().then((db) => db && setPublished(db));
+    let active = true;
+    (async () => {
+      const health = await probeBackend();
+      if (!active) return;
+      if (health.online) {
+        try {
+          const remoteCms = await apiFetchPublicCms();
+          if (active) setPublished(normalizeDb(remoteCms));
+        } catch {
+          /* keep default */
+        }
+        await refreshAuth();
+      } else {
+        const staticDb = await fetchPublishedDb();
+        if (active && staticDb) setPublished(staticDb);
+      }
+    })();
+
     const onHash = () => {
       setPath(getHashPath());
       setRouteKey((k) => k + 1);
+      setModalPost(null);
       window.scrollTo({ top: 0 });
+      void refreshAuth();
     };
-    const onSession = () => setSession(getSession());
+    const onSession = () => {
+      void refreshAuth();
+    };
     window.addEventListener('hashchange', onHash);
     window.addEventListener('fry-session', onSession);
     return () => {
+      active = false;
       window.removeEventListener('hashchange', onHash);
       window.removeEventListener('fry-session', onSession);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -61,6 +101,16 @@ export const App: React.FC = () => {
   const updateDraft = (db: SiteCmsDatabase) => {
     setDraft(db);
     saveDraft(db);
+  };
+
+  const openPublicPost = (post: ArticlePost) => {
+    setModalAdminPreview(false);
+    setModalPost(post);
+  };
+
+  const openAdminPreviewPost = (post: ArticlePost) => {
+    setModalAdminPreview(true);
+    setModalPost(post);
   };
 
   const renderPage = () => {
@@ -83,18 +133,21 @@ export const App: React.FC = () => {
             setPreviewMode(!preview);
             setPreview(!preview);
           }}
-          onPreviewPost={setModalPost}
+          onPreviewPost={openAdminPreviewPost}
         />
       );
     }
-    if (path.startsWith('/courses')) return <CoursesPage cms={cms} onSelectPost={setModalPost} />;
+    if (path.startsWith('/courses')) return <CoursesPage cms={cms} onSelectPost={openPublicPost} />;
     if (path.startsWith('/tools')) return <ToolsPage cms={cms} />;
-    if (path.startsWith('/solo-company')) return <SoloCompanyPage cms={cms} onSelectPost={setModalPost} />;
+    if (path.startsWith('/solo-company')) return <SoloCompanyPage cms={cms} onSelectPost={openPublicPost} />;
     if (path.startsWith('/pricing')) return <PricingPage key={routeKey} cms={cms} session={session} />;
     if (path.startsWith('/about')) return <AboutPage site={cms.site} />;
-    if (path.startsWith('/login')) return <LoginPage key={routeKey} brandName={cms.site.brand.name} />;
-    if (path.startsWith('/me')) return <MemberPage cms={cms} session={session} />;
-    return <HomePage cms={cms} onSelectPost={setModalPost} />;
+    if (path.startsWith('/login')) return <LoginPage key={routeKey} brandName={cms.site.brand.name} onAuthRefresh={refreshAuth} />;
+    if (path.startsWith('/me')) return <MemberPage cms={cms} session={session} onAuthRefresh={refreshAuth} />;
+    if (path.startsWith('/terms')) return <LegalPage cms={cms} docKey="terms" />;
+    if (path.startsWith('/privacy')) return <LegalPage cms={cms} docKey="privacy" />;
+    if (path.startsWith('/refund')) return <LegalPage cms={cms} docKey="refund" />;
+    return <HomePage cms={cms} onSelectPost={openPublicPost} />;
   };
 
   return (
@@ -102,7 +155,12 @@ export const App: React.FC = () => {
       <Header currentPath={path} brandName={cms.site.brand.name} brandTagline={cms.site.brand.tagline} session={session} />
       <main className="flex-1">{renderPage()}</main>
       {!isAdmin && <FooterCTA site={cms.site} />}
-      <ArticleModal post={modalPost} onClose={() => setModalPost(null)} session={session} />
+      <ArticleModal
+        post={modalPost}
+        onClose={() => setModalPost(null)}
+        session={session}
+        isAdminPreview={modalAdminPreview}
+      />
       {preview && draft && !isAdmin && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#18181b] text-white text-[13px] font-bold shadow-xl">
           <span className="w-2 h-2 rounded-full bg-[#FF8A00]" />
