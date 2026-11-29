@@ -12,8 +12,8 @@ import {
   normalizeDb,
 } from './content/siteCmsData';
 import { getSession, track, MemberUser } from './services/store';
-import { apiFetchMe, apiFetchPublicCms, isBackendOnline, probeBackend } from './services/api';
-import { getHashPath } from './services/route';
+import { apiFetchMe, apiFetchPublicCms, isBackendOnline, LearningProgressItem, probeBackend } from './services/api';
+import { getHashPath, navigate } from './services/route';
 import { Header } from './components/Header';
 import { FooterCTA } from './components/FooterCTA';
 import { ArticleModal } from './components/ArticleModal';
@@ -27,6 +27,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MemberPage } from './pages/MemberPage';
 import { AdminPage } from './pages/AdminPage';
 import { LegalPage } from './pages/LegalPage';
+import { PostDetailPage } from './pages/PostDetailPage';
 
 export const App: React.FC = () => {
   const [path, setPath] = useState(() => getHashPath());
@@ -35,6 +36,7 @@ export const App: React.FC = () => {
   const [draft, setDraft] = useState<SiteCmsDatabase | null>(() => loadDraft());
   const [preview, setPreview] = useState(() => isPreviewMode());
   const [session, setSession] = useState<MemberUser | null>(() => getSession());
+  const [progressMap, setProgressMap] = useState<Record<string, LearningProgressItem>>({});
   const [modalPost, setModalPost] = useState<ArticlePost | null>(null);
   const [modalAdminPreview, setModalAdminPreview] = useState(false);
 
@@ -42,7 +44,20 @@ export const App: React.FC = () => {
     if (isBackendOnline()) {
       try {
         const me = await apiFetchMe();
+        if (me.evicted) {
+          setSession(null);
+          setProgressMap({});
+          if (!getHashPath().startsWith('/login') && !getHashPath().startsWith('/admin')) {
+            navigate('/login?evicted=1');
+          }
+          return;
+        }
         setSession((me.user as unknown as MemberUser) || null);
+        const map: Record<string, LearningProgressItem> = {};
+        (me.progress || []).forEach((item) => {
+          map[item.postId] = item;
+        });
+        setProgressMap(map);
       } catch {
         setSession(null);
       }
@@ -112,14 +127,18 @@ export const App: React.FC = () => {
     saveDraft(db);
   };
 
+  /** 访客端点击文章/课程进入独立可分享详情页 #/post/:id */
   const openPublicPost = (post: ArticlePost) => {
-    setModalAdminPreview(false);
-    setModalPost(post);
+    navigate(`/post/${encodeURIComponent(post.id)}`);
   };
 
   const openAdminPreviewPost = (post: ArticlePost) => {
     setModalAdminPreview(true);
     setModalPost(post);
+  };
+
+  const handleProgressUpdate = (item: LearningProgressItem) => {
+    setProgressMap((prev) => ({ ...prev, [item.postId]: item }));
   };
 
   const renderPage = () => {
@@ -146,12 +165,25 @@ export const App: React.FC = () => {
         />
       );
     }
-    if (path.startsWith('/courses')) return <CoursesPage cms={cms} onSelectPost={openPublicPost} />;
+    const postMatch = path.match(/^\/post\/([^/]+)$/);
+    if (postMatch) {
+      return (
+        <PostDetailPage
+          key={postMatch[1]}
+          postId={decodeURIComponent(postMatch[1])}
+          cms={cms}
+          session={session}
+          progressMap={progressMap}
+          onProgressUpdate={handleProgressUpdate}
+        />
+      );
+    }
+    if (path.startsWith('/courses')) return <CoursesPage cms={cms} onSelectPost={openPublicPost} progressMap={progressMap} />;
     if (path.startsWith('/tools')) return <ToolsPage cms={cms} />;
     if (path.startsWith('/solo-company')) return <SoloCompanyPage cms={cms} onSelectPost={openPublicPost} />;
-    if (path.startsWith('/pricing')) return <PricingPage key={routeKey} cms={cms} session={session} />;
+    if (path.startsWith('/pricing')) return <PricingPage key={routeKey} cms={cms} session={session} onAuthRefresh={refreshAuth} />;
     if (path.startsWith('/about')) return <AboutPage site={cms.site} />;
-    if (path.startsWith('/login')) return <LoginPage key={routeKey} brandName={cms.site.brand.name} onAuthRefresh={refreshAuth} />;
+    if (path.startsWith('/login')) return <LoginPage key={routeKey} brandName={cms.site.brand.name} wechat={cms.site.footer.wechat} onAuthRefresh={refreshAuth} />;
     if (path.startsWith('/me')) return <MemberPage cms={cms} session={session} onAuthRefresh={refreshAuth} />;
     if (path.startsWith('/terms')) return <LegalPage cms={cms} docKey="terms" />;
     if (path.startsWith('/privacy')) return <LegalPage cms={cms} docKey="privacy" />;

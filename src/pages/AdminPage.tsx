@@ -7,6 +7,7 @@ import { MembersPanel, OrdersPanel } from './admin/MembersPanel';
 import { MediaLibraryPanel } from './admin/MediaLibraryPanel';
 import { SecurityLogPanel } from './admin/SecurityLogPanel';
 import { TodayStudioPanel } from './admin/TodayStudioPanel';
+import { RedeemCodesPanel } from './admin/RedeemCodesPanel';
 import { publishCms, contentSizeKb, PAT_KEY } from '../services/publish';
 import {
   apiAdminGetCms,
@@ -44,21 +45,23 @@ import {
   Laptop,
   Download,
   X,
+  Ticket,
 } from 'lucide-react';
 
 const LOCAL_PREVIEW_UNLOCK_KEY = 'fry_admin_local_preview';
 
-type Tab = 'today' | 'posts' | 'media' | 'site' | 'catalog' | 'dashboard' | 'members' | 'orders' | 'security' | 'publish';
+type Tab = 'today' | 'posts' | 'media' | 'site' | 'catalog' | 'dashboard' | 'members' | 'orders' | 'redeem' | 'security' | 'publish';
 
 const TABS: { id: Tab; label: string; icon: React.FC<{ className?: string }>; group: string }[] = [
   { id: 'today', label: '今日发布台', icon: Rocket, group: '实时更新' },
   { id: 'posts', label: '文章与视频课', icon: FileText, group: '实时更新' },
   { id: 'media', label: '视频与媒体库', icon: Film, group: '实时更新' },
   { id: 'site', label: '首页与站点文案', icon: LayoutTemplate, group: '站点配置' },
-  { id: 'catalog', label: '会员档位·工具·素材', icon: Package, group: '站点配置' },
+  { id: 'catalog', label: '档位·专栏·工具·收款码', icon: Package, group: '站点配置' },
   { id: 'dashboard', label: '数据看板', icon: BarChart3, group: '运营管理' },
   { id: 'members', label: '会员管理', icon: Users, group: '运营管理' },
   { id: 'orders', label: '订单与防白嫖', icon: Receipt, group: '运营管理' },
+  { id: 'redeem', label: '兑换码与软件授权', icon: Ticket, group: '运营管理' },
   { id: 'security', label: '风控与安全', icon: ShieldAlert, group: '系统' },
   { id: 'publish', label: '全量发布与备份', icon: UploadCloud, group: '系统' },
 ];
@@ -318,7 +321,9 @@ const AdminShell: React.FC<
 }) => {
   const [tab, setTab] = useState<Tab>('today');
   const [section, setSection] = useState(SECTIONS[0].path);
-  const [catalog, setCatalog] = useState<'membershipTiers' | 'tools' | 'assets' | 'legalDocs'>('membershipTiers');
+  const [catalog, setCatalog] = useState<
+    'membershipTiers' | 'courseSeries' | 'tools' | 'assets' | 'paymentConfig' | 'communityConfig' | 'legalDocs'
+  >('membershipTiers');
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [saveToast, setSaveToast] = useState('');
@@ -552,6 +557,7 @@ const AdminShell: React.FC<
             {tab === 'dashboard' && <Dashboard />}
             {tab === 'members' && <MembersPanel />}
             {tab === 'orders' && <OrdersPanel />}
+            {tab === 'redeem' && <RedeemCodesPanel />}
             {tab === 'media' && <MediaLibraryPanel />}
             {tab === 'security' && <SecurityLogPanel />}
 
@@ -626,12 +632,15 @@ const AdminShell: React.FC<
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-2">
                     {([
-                      ['membershipTiers', '会员档位（268 / 698三年 / 3980）'],
-                      ['tools', '工具'],
-                      ['assets', '素材'],
-                      ['legalDocs', '协议与防白嫖退款条款'],
+                      ['membershipTiers', '会员档位'],
+                      ['courseSeries', '体系课专栏'],
+                      ['tools', '工具与下载包'],
+                      ['assets', '素材与提取码'],
+                      ['paymentConfig', '企微与收款二维码'],
+                      ['communityConfig', '分级社群活码'],
+                      ['legalDocs', '协议与防白嫖条款'],
                     ] as const).map(([k, label]) => (
-                      <button key={k} type="button" onClick={() => setCatalog(k)} className={`px-4 py-2 rounded-full text-[13px] font-bold ${catalog === k ? 'bg-[#18181b] text-white' : 'bg-[#F4F4F4]'}`}>
+                      <button key={k} type="button" onClick={() => setCatalog(k)} className={`px-3.5 py-2 rounded-full text-[12.5px] font-bold ${catalog === k ? 'bg-[#18181b] text-[#FFFA64]' : 'bg-[#F4F4F4]'}`}>
                         {label}
                       </button>
                     ))}
@@ -645,12 +654,15 @@ const AdminShell: React.FC<
                         try {
                           await apiAdminSaveSite({
                             membershipTiers: draft.membershipTiers,
+                            courseSeries: draft.courseSeries,
                             tools: draft.tools,
                             assets: draft.assets,
+                            paymentConfig: draft.paymentConfig,
+                            communityConfig: draft.communityConfig,
                             legalDocs: draft.legalDocs,
                           });
                           onPublished(draft);
-                          setSaveToast('会员档位与配置已 1 秒同步到线上！');
+                          setSaveToast('配置已 1 秒同步到线上！');
                           setTimeout(() => setSaveToast(''), 3500);
                         } finally {
                           setSaving(false);
@@ -658,7 +670,7 @@ const AdminShell: React.FC<
                       }}
                       className="px-4 py-2 rounded-full bg-[#18181b] text-[#FFFA64] text-[12.5px] font-black"
                     >
-                      立即同步价格与配置
+                      立即同步配置上线
                     </button>
                   )}
                 </div>

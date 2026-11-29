@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SiteCmsDatabase, ArticlePost, TIER_LABELS } from '../content/siteCmsData';
+import { resolveMediaUrl } from '../services/api';
 import { Flame, Copy, Check, Calendar, ArrowUpRight, ArrowRight } from 'lucide-react';
 
 interface SoloCompanyPageProps {
@@ -37,7 +38,7 @@ export const SoloCompanyPage: React.FC<SoloCompanyPageProps> = ({ cms, onSelectP
           return (
             <article key={topic.id} onClick={() => onSelectPost(topic)} className="ploy-visual-card cursor-pointer flex flex-col">
               <div className="relative aspect-[16/9] overflow-hidden bg-[#18181b]">
-                {topic.coverImage && <img src={topic.coverImage} alt={topic.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
+                {topic.coverImage && <img src={resolveMediaUrl(topic.coverImage)} alt={topic.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
                 <span className="absolute top-4 left-4 px-3 py-0.5 rounded-full bg-[#FFFA64] text-[11px] font-bold">{topic.issueNumber}</span>
                 <span className={`absolute top-4 right-4 px-2.5 py-0.5 rounded-full text-[11px] border ${tier.colorClass}`}>{tier.label}</span>
               </div>

@@ -41,13 +41,17 @@
     "PAYMENT_MODE": "wecom_manual",
     "WECOM_CONTACT": "windwingslab",
     "ADMIN_USERNAME": "admin",
-    "SMS_DRIVER": "console",
+    "SMS_DRIVER": "disabled",
     "RISK_MAX_UNLOCKS_PER_HOUR": "15",
     "RISK_MAX_UNLOCKS_PER_DAY": "40",
-    "VIDEO_TICKET_TTL_SEC": "300",
+    "VIDEO_TICKET_TTL_SEC": "900",
     "REFUND_WINDOW_DAYS": "7"
   }
   // 敏感密钥绝不写入配置文件，部署时通过以下命令注入：
   //   npx wrangler secret put SESSION_SECRET
   //   npx wrangler secret put ADMIN_PASSWORD
+  // 接入阿里云 OSS 国内秒开私有桶时注入（注入后自动接管大视频与图片直传）：
+  //   npx wrangler secret put OSS_ACCESS_KEY_ID
+  //   npx wrangler secret put OSS_ACCESS_KEY_SECRET
+  //   并在 vars 或 secret 中配置 OSS_BUCKET 与 OSS_ENDPOINT（如 oss-cn-beijing.aliyuncs.com）
 }

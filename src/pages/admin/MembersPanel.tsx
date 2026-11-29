@@ -20,17 +20,20 @@ import {
   apiAdminGetMembers,
   apiAdminGetOrders,
   apiAdminGrantMember,
+  apiAdminKickMemberSessions,
+  apiAdminMarkCommunity,
   apiAdminRefundOrder,
+  apiAdminResetMemberPassword,
   apiAdminRevokeMember,
   ApiError,
   isBackendOnline,
 } from '../../services/api';
 import { TIER_LABELS } from '../../content/siteCmsData';
-import { Search, Download, ShieldAlert, ShieldCheck, ChevronDown } from 'lucide-react';
+import { Search, Download, ShieldAlert, ShieldCheck, ChevronDown, Copy, Check } from 'lucide-react';
 
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-CN', { hour12: false }) : '—');
 
-type EnrichedMember = MemberUser & { spent: number; unlockCount?: number; lastAccessAt?: string };
+type EnrichedMember = MemberUser & { spent: number; unlockCount?: number; lastAccessAt?: string; activeSessions?: number };
 
 export const MembersPanel: React.FC = () => {
   const online = isBackendOnline();
@@ -38,6 +41,8 @@ export const MembersPanel: React.FC = () => {
   const [tierFilter, setTierFilter] = useState('all');
   const [version, setVersion] = useState(0);
   const [serverMembers, setServerMembers] = useState<EnrichedMember[]>([]);
+  const [resetBanner, setResetBanner] = useState<{ nickname: string; phone: string; tempPassword: string } | null>(null);
+  const [copiedPw, setCopiedPw] = useState(false);
   const refresh = () => setVersion((v) => v + 1);
 
   useEffect(() => {
@@ -104,16 +109,42 @@ export const MembersPanel: React.FC = () => {
         </button>
       </div>
 
+      {resetBanner && (
+        <div className="rounded-2xl bg-[#FFFCC2] border border-[#E9DC4A] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#441F16]">
+          <div>
+            已为 <strong>{resetBanner.nickname}</strong>（{resetBanner.phone}）重置临时密码并踢下旧设备：
+            <code className="ml-2 px-2.5 py-1 rounded-lg bg-white font-mono font-black text-[#18181b]">{resetBanner.tempPassword}</code>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(`风人院临时登录密码：${resetBanner.tempPassword}（登录后请在会员中心修改密码）`);
+                setCopiedPw(true);
+                setTimeout(() => setCopiedPw(false), 1800);
+              }}
+              className="px-3 py-1 rounded-full bg-[#18181b] text-[#FFFA64] text-[12px] font-bold inline-flex items-center gap-1"
+            >
+              {copiedPw ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedPw ? '已复制发给学员' : '复制临时密码'}
+            </button>
+            <button type="button" onClick={() => setResetBanner(null)} className="text-[12px] font-bold opacity-70 hover:opacity-100">
+              关闭
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="rounded-2xl bg-white border border-black/[0.08] overflow-x-auto">
-        <table className="w-full min-w-[920px] text-[13px]">
+        <table className="w-full min-w-[980px] text-[13px]">
           <thead className="bg-[#F4F4F4] text-[12px] text-[#64646b]">
             <tr>
               <th className="text-left px-4 py-2.5">用户</th>
               <th className="text-left">档位</th>
               <th className="text-left">有效期</th>
               <th className="text-right">累计消费</th>
-              <th className="text-right">解锁次数</th>
-              <th className="text-left pl-4">来源</th>
+              <th className="text-right">解锁 / 在线设备</th>
+              <th className="text-left pl-4">来源 / 入群</th>
               <th className="text-left">注册时间</th>
               <th className="text-right pr-4">操作</th>
             </tr>
@@ -132,8 +163,13 @@ export const MembersPanel: React.FC = () => {
                 <td><span className={`px-2 py-0.5 rounded-full text-[11px] border ${TIER_LABELS[u.tier].colorClass}`}>{TIER_LABELS[u.tier].label}</span></td>
                 <td className="text-[12px] font-bold">{u.isLifetime ? '永久有效' : u.tierExpiresAt ? new Date(u.tierExpiresAt).toLocaleDateString('zh-CN') : '—'}</td>
                 <td className="text-right font-bold tabular-nums">¥{u.spent}</td>
-                <td className="text-right font-mono tabular-nums">{u.unlockCount ?? 0}</td>
-                <td className="pl-4">{u.source}</td>
+                <td className="text-right font-mono tabular-nums text-[12px]">
+                  {u.unlockCount ?? 0} 次 · {u.activeSessions ?? 0}/2 台
+                </td>
+                <td className="pl-4 text-[12px]">
+                  <div>{u.source}</div>
+                  {u.communityJoinedAt && <span className="text-[10.5px] px-1.5 py-0.5 rounded bg-[#D1F48C] text-[#273416] font-bold">已入群核销</span>}
+                </td>
                 <td className="text-[12px]">{fmt(u.createdAt)}</td>
                 <td className="text-right pr-4">
                   <select
@@ -151,6 +187,19 @@ export const MembersPanel: React.FC = () => {
                         if (online && confirm(freeze ? `确定风控冻结 ${u.nickname}？（封禁敌台/盗版账号）` : `确定解除 ${u.nickname} 的冻结？`)) {
                           await apiAdminFreezeMember(u.id, freeze, freeze ? '管理员手动风控冻结' : '');
                         }
+                      } else if (v === 'reset_pw') {
+                        if (online && confirm(`确定为 ${u.nickname} 生成新的临时登录密码，并强制下线其全部设备？`)) {
+                          const res = await apiAdminResetMemberPassword(u.id);
+                          setResetBanner({ nickname: u.nickname, phone: u.phone, tempPassword: res.tempPassword });
+                        }
+                      } else if (v === 'kick') {
+                        if (online && confirm(`确定强制下线 ${u.nickname} 的全部在线设备？`)) {
+                          await apiAdminKickMemberSessions(u.id);
+                        }
+                      } else if (v === 'mark_community') {
+                        if (online && confirm(`标记 ${u.nickname} 已加入企微社群？（同时将最新已付订单锁定为已消费，防止白嫖退全款）`)) {
+                          await apiAdminMarkCommunity(u.id);
+                        }
                       } else if (confirm(`为 ${u.nickname} 开通 ${PLAN_NAMES[v as PaidTier]}？`)) {
                         if (online) await apiAdminGrantMember(u.id, v, v === 'pro' ? '3year' : 'yearly');
                         else grantMembershipManually(u.id, v as PaidTier);
@@ -163,6 +212,9 @@ export const MembersPanel: React.FC = () => {
                     <option value="starter">开通 年费会员 (¥268)</option>
                     <option value="pro">开通 3年全课通 (¥698)</option>
                     <option value="vip">开通 黑金 VIP (¥3980)</option>
+                    {online && <option value="reset_pw">重置临时密码</option>}
+                    {online && <option value="kick">强制踢下全部设备</option>}
+                    {online && <option value="mark_community">标记已入群（锁防白嫖）</option>}
                     <option value="revoke">取消会员权限</option>
                     {online && <option value={u.isFrozen ? 'unfreeze' : 'freeze'}>{u.isFrozen ? '解除账号冻结' : '风控冻结该账号'}</option>}
                   </select>
@@ -304,8 +356,14 @@ export const OrdersPanel: React.FC = () => {
                       <div className="font-bold">{u.nickname}</div>
                       <div className="font-mono text-[11px] text-[#64646b]">{u.phone}</div>
                     </td>
-                    <td>{o.planName || PLAN_NAMES[o.planId]}</td>
-                    <td className="text-right font-bold tabular-nums">¥{o.amount}</td>
+                    <td>
+                      <div>{o.planName || PLAN_NAMES[o.planId]}</div>
+                      {o.paymentNote && <div className="text-[11px] font-bold text-[#5B8DEF] mt-0.5">付款备注：{o.paymentNote}</div>}
+                    </td>
+                    <td className="text-right font-bold tabular-nums">
+                      <div>¥{o.amount}</div>
+                      {o.discountAmount ? <div className="text-[10.5px] text-[#3E7B0F]">已抵扣 ¥{o.discountAmount}</div> : null}
+                    </td>
                     <td className="pl-4"><span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span></td>
                     <td>
                       {o.status === 'paid' ? (

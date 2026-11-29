@@ -35,13 +35,24 @@ export function hashPassword(password) {
 }
 
 export function verifyPassword(password, stored) {
-  if (!stored || !stored.startsWith('scrypt$')) return false;
-  const [, salt, hashHex] = stored.split('$');
-  if (!salt || !hashHex) return false;
-  const derived = crypto.scryptSync(String(password), salt, 64);
-  const expected = Buffer.from(hashHex, 'hex');
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
+  if (!stored) return false;
+  if (stored.startsWith('scrypt$')) {
+    const [, salt, hashHex] = stored.split('$');
+    if (!salt || !hashHex) return false;
+    const derived = crypto.scryptSync(String(password), salt, 64);
+    const expected = Buffer.from(hashHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  }
+  if (stored.startsWith('pbkdf2$')) {
+    const [, salt, hashHex] = stored.split('$');
+    if (!salt || !hashHex) return false;
+    const derived = crypto.pbkdf2Sync(String(password), salt, 100000, 32, 'sha256');
+    const expected = Buffer.from(hashHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  }
+  return false;
 }
 
 function b64urlEncode(input) {
@@ -175,6 +186,7 @@ export function sanitizePostForPublic(post) {
   return {
     id: post.id,
     category: post.category,
+    seriesId: post.seriesId,
     issueNumber: post.issueNumber,
     date: post.date,
     title: post.title,
@@ -183,6 +195,7 @@ export function sanitizePostForPublic(post) {
     accessTier: tier,
     coverGradient: post.coverGradient,
     coverImage: post.coverImage,
+    coverAssetId: post.coverAssetId,
     readMinutes: post.readMinutes,
     videoDuration: post.videoDuration,
     // 严格剥离付费正文、提示词、风格码和视频链接！

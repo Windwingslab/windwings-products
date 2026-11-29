@@ -4,6 +4,9 @@ import {
   INITIAL_LEGAL_DOCS,
   INITIAL_SITE_CONTENT,
   INITIAL_TIERS,
+  INITIAL_COURSE_SERIES,
+  INITIAL_PAYMENT_CONFIG,
+  INITIAL_COMMUNITY_CONFIG,
   INITIAL_TOOLS,
   INITIAL_ASSETS,
   INITIAL_FULL_POSTS,
@@ -13,6 +16,9 @@ export {
   INITIAL_LEGAL_DOCS,
   INITIAL_SITE_CONTENT,
   INITIAL_TIERS,
+  INITIAL_COURSE_SERIES,
+  INITIAL_PAYMENT_CONFIG,
+  INITIAL_COMMUNITY_CONFIG,
   INITIAL_TOOLS,
   INITIAL_ASSETS,
   INITIAL_FULL_POSTS,
@@ -32,6 +38,9 @@ export function seedIfEmpty(db, config) {
 
   if (!getSetting(db, 'site')) setSetting(db, 'site', INITIAL_SITE_CONTENT);
   if (!getSetting(db, 'membershipTiers')) setSetting(db, 'membershipTiers', INITIAL_TIERS);
+  if (!getSetting(db, 'courseSeries')) setSetting(db, 'courseSeries', INITIAL_COURSE_SERIES);
+  if (!getSetting(db, 'paymentConfig')) setSetting(db, 'paymentConfig', INITIAL_PAYMENT_CONFIG);
+  if (!getSetting(db, 'communityConfig')) setSetting(db, 'communityConfig', INITIAL_COMMUNITY_CONFIG);
   if (!getSetting(db, 'tools')) setSetting(db, 'tools', INITIAL_TOOLS);
   if (!getSetting(db, 'assets')) setSetting(db, 'assets', INITIAL_ASSETS);
   if (!getSetting(db, 'legalDocs')) setSetting(db, 'legalDocs', INITIAL_LEGAL_DOCS);

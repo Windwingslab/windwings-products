@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SiteCmsDatabase, ArticlePost, TIER_LABELS } from '../content/siteCmsData';
+import { resolveMediaUrl } from '../services/api';
 import { Orb } from '../components/Orb';
 import { ArrowRight, ArrowUpRight, Copy, Check, ChevronDown, PlayCircle, Video } from 'lucide-react';
 
@@ -95,7 +96,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
             <div className="ploy-hero-enter-4 w-full mt-14 ploy-section-island p-3 sm:p-4 shadow-[0_24px_60px_-24px_rgba(20,22,28,0.18)] text-left">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
                 <div className="lg:col-span-8 relative rounded-[18px] overflow-hidden bg-[#18181b] aspect-[16/9] group">
-                  <img key={art.image} src={art.image} alt={art.title} className="w-full h-full object-cover fade-in transition-transform duration-700 group-hover:scale-[1.04]" />
+                  <img key={art.image} src={resolveMediaUrl(art.image)} alt={art.title} className="w-full h-full object-cover fade-in transition-transform duration-700 group-hover:scale-[1.04]" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                   <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/95 text-[12px] font-bold">{art.badge}</span>
                   <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
@@ -119,7 +120,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                         slide === i ? 'bg-[#18181b] text-white border-[#18181b]' : 'bg-[#F4F4F4] hover:bg-white border-transparent'
                       }`}
                     >
-                      <img src={g.image} alt="" className="w-16 h-12 rounded-xl object-cover shrink-0" />
+                      <img src={resolveMediaUrl(g.image)} alt="" className="w-16 h-12 rounded-xl object-cover shrink-0" />
                       <div className="min-w-0">
                         <div className={`text-[11px] font-bold ${slide === i ? 'text-[#FFFA64]' : 'text-[#64646b]'}`}>{g.badge}</div>
                         <div className="text-[13.5px] font-bold truncate">{g.title}</div>
@@ -141,7 +142,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
             {pillars.items.map((item, i) => (
               <a key={item.title + i} href={item.href} className="ploy-visual-card reveal-card group" style={{ animationDelay: `${i * 0.08}s` }}>
                 <div className="relative aspect-[16/11] overflow-hidden bg-[#18181b]">
-                  <img src={item.image} alt={item.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />
+                  <img src={resolveMediaUrl(item.image)} alt={item.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />
                   <span className={`absolute top-3.5 left-3.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${PILL[i % 4]}`}>
                     0{i + 1} · {item.tag}
                   </span>
@@ -201,7 +202,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                     {cms.tools.filter((t) => t.isBaseThree).slice(0, 3).map((tool) => (
                       <a key={tool.id} href="#/tools" className="ploy-visual-card group">
                         <div className="aspect-[16/11] overflow-hidden bg-[#18181b]">
-                          <img src={tool.coverImage} alt={tool.shortTitle} loading="lazy" className="w-full h-full object-cover card-img-zoom" />
+                          <img src={resolveMediaUrl(tool.coverImage)} alt={tool.shortTitle} loading="lazy" className="w-full h-full object-cover card-img-zoom" />
                         </div>
                         <div className="p-4">
                           <div className="text-[11px] font-bold text-[#5B8DEF]">{tool.badge}</div>
@@ -214,9 +215,9 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
 
                 {tab === 2 && (
                   <div className="relative rounded-[20px] overflow-hidden aspect-[16/9] select-none bg-[#18181b]">
-                    <img src={workbench.sliderImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                    <img src={resolveMediaUrl(workbench.sliderImage)} alt="" className="absolute inset-0 w-full h-full object-cover" />
                     <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - slider}% 0 0)` }}>
-                      <img src={workbench.sliderImage} alt="" className="absolute inset-0 w-full h-full object-cover grayscale contrast-75 brightness-110 blur-[1px]" />
+                      <img src={resolveMediaUrl(workbench.sliderImage)} alt="" className="absolute inset-0 w-full h-full object-cover grayscale contrast-75 brightness-110 blur-[1px]" />
                     </div>
                     <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/70 text-white text-[12px] font-bold">{workbench.sliderBefore}</span>
                     <span className="absolute top-4 right-4 px-3 py-1 rounded-full bg-[#FFFA64] text-[12px] font-bold">{workbench.sliderAfter}</span>
@@ -240,7 +241,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                     {tabPosts[tab].map((post) => (
                       <button key={post.id} type="button" onClick={() => onSelectPost(post)} className="ploy-visual-card text-left group">
                         <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
-                          {post.coverImage && <img src={post.coverImage} alt={post.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
+                          {post.coverImage && <img src={resolveMediaUrl(post.coverImage)} alt={post.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
                           <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[11px] font-bold">{post.issueNumber}</span>
                           {post.hasVideo && (
                             <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-[#18181b]/85 text-[#FFFA64] text-[10.5px] font-bold inline-flex items-center gap-1">
@@ -290,7 +291,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
                   className="w-[300px] sm:w-[330px] shrink-0 ploy-visual-card text-left"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
-                    {post.coverImage && <img src={post.coverImage} alt="" loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
+                    {post.coverImage && <img src={resolveMediaUrl(post.coverImage)} alt="" loading="lazy" className="w-full h-full object-cover card-img-zoom" />}
                     <span className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] border ${tier.colorClass}`}>{tier.label}</span>
                     {post.hasVideo && (
                       <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-black/75 text-[#FFFA64] text-[10.5px] font-bold inline-flex items-center gap-1">
@@ -318,7 +319,7 @@ export const HomePage: React.FC<HomePageProps> = ({ cms, onSelectPost }) => {
             {personas.items.map((p, i) => (
               <div key={p.title + i} className="ploy-visual-card flex flex-col">
                 <div className="relative aspect-[16/11] overflow-hidden bg-[#18181b]">
-                  <img src={p.image} alt={p.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />
+                  <img src={resolveMediaUrl(p.image)} alt={p.title} loading="lazy" className="w-full h-full object-cover card-img-zoom" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                   <h3 className="absolute bottom-3 left-4 right-4 text-white text-[16.5px] font-black truncate">{p.title}</h3>
                 </div>

@@ -310,12 +310,12 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
     handleUpdateCurrentPost({ contentBlocks: currentPost.contentBlocks.filter((_, i) => i !== index) });
   };
 
-  const uploadImageSmart = async (file: File): Promise<string> => {
+  const uploadImageSmart = async (file: File): Promise<{ url: string; assetId?: string }> => {
     if (online) {
       const uploaded = await apiAdminUploadMediaFile(file, { kind: 'image', accessTier: 'free' });
-      return uploaded.previewUrl;
+      return { url: uploaded.publicUrl || uploaded.previewUrl, assetId: uploaded.assetId };
     }
-    return compressImageFile(file);
+    return { url: await compressImageFile(file) };
   };
 
   const uploadVideoForPost = async (file: File, targetBlockIndex?: number) => {
@@ -670,6 +670,22 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                     <option value={2}>2 段试读</option>
                   </select>
                 </label>
+                {currentPost.category === 'awakening_course' && cms.courseSeries?.length > 0 && (
+                  <label className="sm:col-span-2 lg:col-span-4 space-y-1">
+                    <span className="text-[#64646b] font-bold">所属体系课专栏</span>
+                    <select
+                      value={currentPost.seriesId || cms.courseSeries[0]?.id || 'awakening'}
+                      onChange={(e) => handleUpdateCurrentPost({ seriesId: e.target.value })}
+                      className="w-full bg-[#F4F4F4] border border-black/15 rounded-lg px-3 py-2 font-bold"
+                    >
+                      {cms.courseSeries.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.title}（{s.badge}）
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
 
               {currentPost.accessTier !== 'free' && (
@@ -725,9 +741,9 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                           const file = e.target.files?.[0];
                           if (!file) return;
                           try {
-                            const url = await uploadImageSmart(file);
-                            handleUpdateCurrentPost({ coverImage: url });
-                            showMessage('✓ 封面图已上传！');
+                            const uploaded = await uploadImageSmart(file);
+                            handleUpdateCurrentPost({ coverImage: uploaded.url, coverAssetId: uploaded.assetId });
+                            showMessage('✓ 封面图已上传（永久防裂图地址）！');
                           } catch (err) {
                             showMessage(String(err), true);
                           }
@@ -736,7 +752,11 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                       />
                       <button
                         type="button"
-                        onClick={() => void openMediaPicker('image', (asset) => handleUpdateCurrentPost({ coverImage: asset.previewUrl }))}
+                        onClick={() =>
+                          void openMediaPicker('image', (asset) =>
+                            handleUpdateCurrentPost({ coverImage: asset.publicUrl || asset.previewUrl, coverAssetId: asset.id })
+                          )
+                        }
                         className="px-2.5 py-1.5 rounded-lg bg-[#F4F4F4] border border-black/10 text-[11px] font-bold inline-flex items-center gap-1"
                       >
                         <FolderOpen className="w-3.5 h-3.5" /> 选图
@@ -931,14 +951,18 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                               onChange={async (e) => {
                                 const file = e.target.files?.[0];
                                 if (!file) return;
-                                const url = await uploadImageSmart(file);
-                                handleUpdateBlock(bIdx, { imageUrl: url });
+                                const uploaded = await uploadImageSmart(file);
+                                handleUpdateBlock(bIdx, { imageUrl: uploaded.url, assetId: uploaded.assetId });
                               }}
                               className="text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-[#18181b] file:text-white"
                             />
                             <button
                               type="button"
-                              onClick={() => void openMediaPicker('image', (asset) => handleUpdateBlock(bIdx, { imageUrl: asset.previewUrl }))}
+                              onClick={() =>
+                                void openMediaPicker('image', (asset) =>
+                                  handleUpdateBlock(bIdx, { imageUrl: asset.publicUrl || asset.previewUrl, assetId: asset.id })
+                                )
+                              }
                               className="px-2.5 py-1 rounded-lg bg-white border border-black/15 text-[11px] font-bold inline-flex items-center gap-1"
                             >
                               <FolderOpen className="w-3.5 h-3.5" /> 媒体库

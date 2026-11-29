@@ -17,6 +17,8 @@ export interface MemberUser {
   isLifetime?: boolean;
   isFrozen?: boolean;
   freezeReason?: string;
+  hasPassword?: boolean;
+  communityJoinedAt?: string;
   isDemo?: boolean;
 }
 
@@ -37,6 +39,8 @@ export interface OrderRecord {
   planName?: string;
   billingType?: 'yearly' | '3year' | 'lifetime';
   amount: number;
+  discountAmount?: number;
+  paymentNote?: string;
   status: 'pending' | 'paid' | 'refunded';
   channel: string;
   agreedTermsAt?: string;
@@ -51,12 +55,25 @@ export interface OrderRecord {
   isDemo?: boolean;
 }
 
+export interface ToolLicenseDevice {
+  id: string;
+  machine_id: string;
+  device_name: string;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
 export interface ToolLicenseRecord {
   id: string;
   user_id: string;
   tool_id: string;
   tool_name: string;
   license_key: string;
+  maxDevices?: number;
+  version?: string;
+  changelog?: string;
+  downloadUrl?: string;
+  devices?: ToolLicenseDevice[];
   status: string;
   created_at: string;
   expires_at?: string;

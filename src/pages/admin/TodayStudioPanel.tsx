@@ -144,6 +144,7 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
 
   // Composer state
   const [category, setCategory] = useState<PostCategory>('daily_topic');
+  const [seriesId, setSeriesId] = useState<string>('');
   const [accessTier, setAccessTier] = useState<AccessTier>('free');
   const [issueNumber, setIssueNumber] = useState(() =>
     defaultIssueNumber('daily_topic', today, cms.posts.filter((p) => p.category === 'daily_topic').length)
@@ -157,6 +158,7 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
   const [styleRefCode, setStyleRefCode] = useState('');
   const [promptCode, setPromptCode] = useState('');
   const [coverImage, setCoverImage] = useState('');
+  const [coverAssetId, setCoverAssetId] = useState('');
   const [videoAssetId, setVideoAssetId] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [videoDuration, setVideoDuration] = useState(0);
@@ -212,6 +214,7 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
     setCategory(cat);
     const info = CAT_INFO[cat];
     setAccessTier(info.defaultTier);
+    setSeriesId(cat === 'awakening_course' ? cms.courseSeries?.[0]?.id || 'awakening' : '');
     setIssueNumber(defaultIssueNumber(cat, date || today, cms.posts.filter((p) => p.category === cat).length));
     setTagsText(info.defaultTag);
     setErrorMsg('');
@@ -242,9 +245,11 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
         setUploadPct(1);
         const res = await apiAdminUploadMediaFile(file, { kind: 'image', accessTier: 'free' }, (p) => setUploadPct(p));
         setUploadPct(null);
-        setCoverImage(res.previewUrl);
+        setCoverAssetId(res.assetId);
+        setCoverImage(res.publicUrl || res.previewUrl);
       } else {
         const dataUrl = await compressImageFile(file, 1080);
+        setCoverAssetId('');
         setCoverImage(dataUrl);
       }
     } catch (err) {
@@ -301,6 +306,7 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
     const newPost: ArticlePost = {
       id: `${category}-${Date.now().toString(36)}`,
       category,
+      seriesId: category === 'awakening_course' ? seriesId || cms.courseSeries?.[0]?.id || 'awakening' : undefined,
       issueNumber: issueNumber.trim() || defaultIssueNumber(category, date, cms.posts.length),
       date: date || today,
       title: title.trim(),
@@ -309,6 +315,7 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
       accessTier,
       coverGradient: 'from-[#1C1D24] via-[#131419] to-[#0C0D12]',
       coverImage: coverImage || undefined,
+      coverAssetId: coverAssetId || undefined,
       styleRefCode: styleRefCode.trim() || undefined,
       promptCode: promptCode.trim() || undefined,
       videoAssetId: videoAssetId || undefined,
@@ -342,6 +349,7 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
       setStyleRefCode('');
       setPromptCode('');
       setCoverImage('');
+      setCoverAssetId('');
       setVideoAssetId('');
       setVideoUrl('');
       setVideoDuration(0);
@@ -582,6 +590,22 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
 
           {/* Meta row */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
+            {category === 'awakening_course' && cms.courseSeries?.length > 0 && (
+              <label className="sm:col-span-3 space-y-1">
+                <span className="font-bold text-[#64646b]">归属体系课专栏（可在「档位·专栏·工具·收款码」增删专栏）</span>
+                <select
+                  value={seriesId || cms.courseSeries[0]?.id || 'awakening'}
+                  onChange={(e) => setSeriesId(e.target.value)}
+                  className="w-full bg-[#F6F6F4] border border-black/15 rounded-xl px-3 py-2 text-[12.5px] font-bold"
+                >
+                  {cms.courseSeries.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}（{s.badge}）
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="space-y-1">
               <span className="font-bold text-[#64646b]">期数编号</span>
               <input
@@ -1000,7 +1024,8 @@ export const TodayStudioPanel: React.FC<TodayStudioPanelProps> = ({
                       type="button"
                       onClick={() => {
                         if (picker.kind === 'image') {
-                          setCoverImage(asset.previewUrl);
+                          setCoverAssetId(asset.id);
+                          setCoverImage(asset.publicUrl || asset.previewUrl);
                         } else {
                           setVideoAssetId(asset.id);
                           setVideoUrl(asset.previewUrl);

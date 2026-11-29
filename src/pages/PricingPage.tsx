@@ -5,7 +5,11 @@ import { MemberUser, track } from '../services/store';
 import { getHashQuery } from '../services/route';
 import { ChevronDown } from 'lucide-react';
 
-export const PricingPage: React.FC<{ cms: SiteCmsDatabase; session: MemberUser | null }> = ({ cms, session }) => {
+export const PricingPage: React.FC<{
+  cms: SiteCmsDatabase;
+  session: MemberUser | null;
+  onAuthRefresh?: () => Promise<void>;
+}> = ({ cms, session, onAuthRefresh }) => {
   const page = cms.site.pages.pricing;
   const [open, setOpen] = useState<number | null>(null);
   const autoPlan = getHashQuery().get('plan');
@@ -26,8 +30,10 @@ export const PricingPage: React.FC<{ cms: SiteCmsDatabase; session: MemberUser |
         tiers={cms.membershipTiers}
         session={session}
         wechat={cms.site.footer.wechat}
+        paymentConfig={cms.paymentConfig}
         comparison={page.comparison}
         autoPlanId={autoPlan}
+        onAuthRefresh={onAuthRefresh}
       />
 
       <section className="px-4 sm:px-6">

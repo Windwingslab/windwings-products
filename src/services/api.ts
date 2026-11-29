@@ -1,6 +1,6 @@
 /**
  * 风人院后端 API 客户端
- * - 本地开发（localhost/127.0.0.1）或阿里云同域部署：默认使用同域 /api
+ * - 本地开发（localhost/127.0.0.1）或同域部署（自有域名 / 阿里云）：默认使用同域 /api（纯 HttpOnly Cookie）
  * - GitHub Pages（windwingslab.github.io）：默认自动直连已部署的 Cloudflare D1 实时后端
  * - 后台「风控与安全」支持随时自定义切换阿里云 / Cloudflare API 域名
  */
@@ -18,6 +18,8 @@ export interface BackendHealth {
   storageDriver?: string;
   paymentMode?: string;
   smsDriver?: string;
+  authMode?: string;
+  maxActiveDevices?: number;
   riskLimits?: {
     maxUnlocksPerHour: number;
     maxUnlocksPerDay: number;
@@ -57,9 +59,17 @@ export function setApiBase(base: string) {
 }
 
 export function resolveApiUrl(path: string): string {
-  if (/^https?:\/\//i.test(path)) return path;
+  if (!path) return '';
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
   const base = getApiBase();
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+/** 解析前台任意图片或媒体地址：/api/... 自动拼接后端域名，静态相对路径保持原样 */
+export function resolveMediaUrl(url?: string): string {
+  if (!url) return '';
+  if (url.startsWith('/api/')) return resolveApiUrl(url);
+  return url;
 }
 
 export async function probeBackend(force = false): Promise<BackendHealth> {
@@ -113,7 +123,9 @@ export class ApiError extends Error {
 function authHeaderFor(path: string): Record<string, string> {
   if (!isCrossOriginApi() || typeof window === 'undefined') return {};
   const isAdmin = path.startsWith('/api/admin');
-  const token = sessionStorage.getItem(isAdmin ? ADMIN_BEARER_KEY : USER_BEARER_KEY);
+  const token = isAdmin
+    ? sessionStorage.getItem(ADMIN_BEARER_KEY)
+    : localStorage.getItem(USER_BEARER_KEY) || sessionStorage.getItem(USER_BEARER_KEY);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -138,38 +150,97 @@ async function reqJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-// —— Public CMS ——
+// —— Public CMS & Single Post ——
 export const apiFetchPublicCms = () => reqJson<SiteCmsDatabase>('/api/public/cms');
+export const apiGetPublicPost = (postId: string) => reqJson<{ post: ArticlePost }>(`/api/posts/${encodeURIComponent(postId)}`);
 
-// —— User Auth ——
+// —— User Auth (Phone + Password + 2-Device Session Limit) ——
 export const apiSendSmsCode = (phone: string) =>
   reqJson<{ ok: boolean; expiresInSec: number; devCode?: string }>('/api/auth/send-code', {
     method: 'POST',
     body: JSON.stringify({ phone }),
   });
 
-export const apiLoginUser = async (payload: { phone: string; code: string; nickname?: string; source?: string; anonId?: string; agreeTerms: boolean }) => {
-  const res = await reqJson<{ user: Record<string, unknown>; isNew: boolean; token?: string }>('/api/auth/login', {
+export const apiRegisterUser = async (payload: {
+  phone: string;
+  password: string;
+  nickname?: string;
+  source?: string;
+  anonId?: string;
+  agreeTerms: boolean;
+}) => {
+  const res = await reqJson<{ user: Record<string, unknown>; isNew: boolean; activeDeviceCount?: number; token?: string }>('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  if (res.token && isCrossOriginApi()) sessionStorage.setItem(USER_BEARER_KEY, res.token);
+  if (res.token && isCrossOriginApi()) localStorage.setItem(USER_BEARER_KEY, res.token);
+  return res;
+};
+
+export const apiLoginUser = async (payload: { phone: string; password: string; source?: string; anonId?: string }) => {
+  const res = await reqJson<{
+    user: Record<string, unknown>;
+    isNew: boolean;
+    activeDeviceCount?: number;
+    evictedOldDevice?: boolean;
+    token?: string;
+  }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (res.token && isCrossOriginApi()) localStorage.setItem(USER_BEARER_KEY, res.token);
   return res;
 };
 
 export const apiLogoutUser = async () => {
+  localStorage.removeItem(USER_BEARER_KEY);
   sessionStorage.removeItem(USER_BEARER_KEY);
   return reqJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
 };
 
-export const apiFetchMe = () =>
-  reqJson<{
+export const apiChangeUserPassword = (currentPassword: string, newPassword: string) =>
+  reqJson<{ ok: boolean }>('/api/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+
+export interface UserSessionItem {
+  id: string;
+  deviceLabel: string;
+  ip: string;
+  createdAt: string;
+  lastSeenAt: string;
+  isCurrent: boolean;
+}
+
+export interface LearningProgressItem {
+  postId: string;
+  completed: boolean;
+  videoPositionSec: number;
+  updatedAt: string;
+}
+
+export const apiGetUserSessions = () => reqJson<{ maxDevices: number; sessions: UserSessionItem[] }>('/api/auth/sessions');
+export const apiRevokeUserSession = (id: string) => reqJson<{ ok: boolean }>(`/api/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const apiFetchMe = async () => {
+  const res = await reqJson<{
     user: Record<string, unknown> | null;
+    evicted?: boolean;
     orders: Record<string, unknown>[];
     licenses: Record<string, unknown>[];
+    sessions?: UserSessionItem[];
+    claimedAssetIds?: string[];
+    progress?: LearningProgressItem[];
   }>('/api/auth/me');
+  if (res.evicted) {
+    localStorage.removeItem(USER_BEARER_KEY);
+    sessionStorage.removeItem(USER_BEARER_KEY);
+  }
+  return res;
+};
 
-// —— Protected Content Unlock & Anti-Freeload ——
+// —— Protected Content Unlock, Media Auto-Refresh & Progress ——
 export const apiGetPostStatus = (postId: string) =>
   reqJson<{
     canRead: boolean;
@@ -187,23 +258,102 @@ export const apiUnlockPost = (postId: string, confirmConsumption: boolean) =>
     body: JSON.stringify({ confirmConsumption }),
   });
 
+export const apiRefreshPostMedia = (postId: string) =>
+  reqJson<{ videoUrl?: string; videoTicketExpiresAt?: string; contentBlocks?: ArticlePost['contentBlocks']; ticketExpiresInSec?: number }>(
+    `/api/posts/${encodeURIComponent(postId)}/refresh-media`,
+    { method: 'POST' }
+  );
+
 export const apiTrackPromptCopy = (postId: string) =>
   reqJson<{ ok: boolean }>(`/api/posts/${encodeURIComponent(postId)}/track-copy`, { method: 'POST' });
 
+export const apiGetProgress = () => reqJson<{ items: LearningProgressItem[] }>('/api/progress');
+export const apiSaveProgress = (payload: { postId: string; completed?: boolean; videoPositionSec?: number }) =>
+  reqJson<{ ok: boolean; postId: string; completed: boolean; videoPositionSec: number }>('/api/progress', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+// —— Digital Delivery: Tools, Assets & Community ——
 export const apiClaimToolLicense = (toolId: string, confirmConsumption: boolean) =>
-  reqJson<{ license: Record<string, unknown> }>(`/api/tools/${encodeURIComponent(toolId)}/claim`, {
+  reqJson<{
+    license: Record<string, unknown>;
+    download?: { url: string; version: string; changelog: string };
+  }>(`/api/tools/${encodeURIComponent(toolId)}/claim`, {
     method: 'POST',
     body: JSON.stringify({ confirmConsumption }),
   });
 
-// —— Orders ——
-export const apiCreateOrder = (planId: string, agreedTerms: boolean, anonId: string) =>
+export const apiClaimAsset = (assetId: string, confirmConsumption: boolean) =>
+  reqJson<{
+    asset: {
+      id: string;
+      shortTitle: string;
+      deliveryType: string;
+      deliveryUrl: string;
+      deliveryPasscode: string;
+      deliveryNote: string;
+    };
+  }>(`/api/assets/${encodeURIComponent(assetId)}/claim`, {
+    method: 'POST',
+    body: JSON.stringify({ confirmConsumption }),
+  });
+
+export const apiClaimCommunity = (tier: 'starter' | 'vip', confirmConsumption: boolean) =>
+  reqJson<{
+    community: {
+      title: string;
+      subtitle: string;
+      wecomId: string;
+      qrImage: string;
+      instructions: string;
+    };
+  }>('/api/community/claim', {
+    method: 'POST',
+    body: JSON.stringify({ tier, confirmConsumption }),
+  });
+
+// —— Orders, Upgrade Quote & Redeem Codes ——
+export interface UpgradeQuote {
+  planId: string;
+  planName: string;
+  billingType: string;
+  listAmount: number;
+  creditAmount: number;
+  payableAmount: number;
+  isUpgrade: boolean;
+  upgradeFromOrderId: string;
+}
+
+export const apiGetUpgradeQuote = (planId: string) =>
+  reqJson<{ quote: UpgradeQuote }>(`/api/orders/upgrade-quote?planId=${encodeURIComponent(planId)}`);
+
+export const apiCreateOrder = (planId: string, agreedTerms: boolean, anonId: string, paymentNote = '') =>
   reqJson<{
     order: Record<string, unknown>;
-    checkout: { channel: string; codeUrl?: string; wecomContact?: string; wecomQrUrl?: string; instructions: string };
+    checkout: {
+      channel: string;
+      codeUrl?: string;
+      wecomContact?: string;
+      wecomQrUrl?: string;
+      payQrUrl?: string;
+      instructions: string;
+    };
   }>('/api/orders', {
     method: 'POST',
-    body: JSON.stringify({ planId, agreedTerms, anonId }),
+    body: JSON.stringify({ planId, agreedTerms, anonId, paymentNote }),
+  });
+
+export const apiUpdateOrderPaymentNote = (orderId: string, paymentNote: string) =>
+  reqJson<{ ok: boolean; paymentNote: string }>(`/api/orders/${encodeURIComponent(orderId)}/payment-note`, {
+    method: 'POST',
+    body: JSON.stringify({ paymentNote }),
+  });
+
+export const apiRedeemCode = (code: string, agreedTerms: boolean, anonId: string) =>
+  reqJson<{ ok: boolean; user: Record<string, unknown>; order: Record<string, unknown> }>('/api/redeem', {
+    method: 'POST',
+    body: JSON.stringify({ code, agreedTerms, anonId }),
   });
 
 // —— Analytics ——
@@ -239,8 +389,9 @@ export const apiAdminGetCms = () => reqJson<SiteCmsDatabase>('/api/admin/cms');
 export const apiAdminSaveCms = (db: SiteCmsDatabase) =>
   reqJson<{ ok: boolean; updatedAt: string }>('/api/admin/cms', { method: 'PUT', body: JSON.stringify(db) });
 
-export const apiAdminSaveSite = (payload: Partial<Pick<SiteCmsDatabase, 'site' | 'membershipTiers' | 'tools' | 'assets' | 'legalDocs'>>) =>
-  reqJson<{ ok: boolean; updatedAt: string }>('/api/admin/site', { method: 'PUT', body: JSON.stringify(payload) });
+export const apiAdminSaveSite = (
+  payload: Partial<Pick<SiteCmsDatabase, 'site' | 'membershipTiers' | 'courseSeries' | 'paymentConfig' | 'communityConfig' | 'tools' | 'assets' | 'legalDocs'>>
+) => reqJson<{ ok: boolean; updatedAt: string }>('/api/admin/site', { method: 'PUT', body: JSON.stringify(payload) });
 
 export const apiAdminCreatePost = (post: ArticlePost) =>
   reqJson<{ ok: boolean; post: ArticlePost }>('/api/admin/posts', { method: 'POST', body: JSON.stringify(post) });
@@ -254,10 +405,10 @@ export const apiAdminUpdatePost = (postId: string, post: ArticlePost) =>
 export const apiAdminDeletePost = (postId: string) =>
   reqJson<{ ok: boolean }>(`/api/admin/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
 
-// —— Admin Media & Streaming Upload ——
+// —— Admin Media & Streaming Upload (Aliyun OSS Direct / R2 / Local) ——
 export interface MediaAssetItem {
   id: string;
-  kind: 'image' | 'video';
+  kind: 'image' | 'video' | 'file';
   filename: string;
   mimeType: string;
   bytes: number;
@@ -267,6 +418,7 @@ export interface MediaAssetItem {
   posterUrl?: string;
   status: string;
   createdAt: string;
+  publicUrl?: string;
   previewUrl: string;
 }
 
@@ -277,9 +429,11 @@ export const apiAdminDeleteMedia = (id: string) =>
 
 export async function apiAdminUploadMediaFile(
   file: File,
-  opts: { kind: 'image' | 'video'; accessTier?: string; durationSec?: number; posterUrl?: string },
+  opts: { kind: 'image' | 'video' | 'file'; accessTier?: string; durationSec?: number; posterUrl?: string },
   onProgress?: (pct: number) => void
-): Promise<{ assetId: string; previewUrl: string; durationSec: number; bytes: number }> {
+): Promise<{ assetId: string; publicUrl: string; previewUrl: string; durationSec: number; bytes: number }> {
+  const fallbackMime = opts.kind === 'video' ? 'video/mp4' : opts.kind === 'file' ? 'application/zip' : 'image/jpeg';
+  const mimeType = file.type || fallbackMime;
   const presign = await reqJson<{
     assetId: string;
     driver: string;
@@ -291,7 +445,7 @@ export async function apiAdminUploadMediaFile(
     body: JSON.stringify({
       kind: opts.kind,
       filename: file.name,
-      mimeType: file.type || (opts.kind === 'video' ? 'video/mp4' : 'image/jpeg'),
+      mimeType,
       bytes: file.size,
       durationSec: opts.durationSec || 0,
       accessTier: opts.accessTier || (opts.kind === 'video' ? 'pro' : 'free'),
@@ -309,7 +463,7 @@ export async function apiAdminUploadMediaFile(
       const bearer = isCrossOriginApi() ? sessionStorage.getItem(ADMIN_BEARER_KEY) : null;
       if (bearer) xhr.setRequestHeader('Authorization', `Bearer ${bearer}`);
     }
-    xhr.setRequestHeader('Content-Type', file.type || (opts.kind === 'video' ? 'video/mp4' : 'image/jpeg'));
+    xhr.setRequestHeader('Content-Type', mimeType);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) {
         onProgress(Math.round((e.loaded / e.total) * 100));
@@ -331,27 +485,29 @@ export async function apiAdminUploadMediaFile(
         }
       }
     };
-    xhr.onerror = () => reject(new Error('网络中断，上传失败'));
+    xhr.onerror = () => reject(new Error('网络中断或跨域 CORS 未放行，上传失败'));
     xhr.send(file);
   });
 
   if (presign.driver !== 'local') {
-    const completed = await reqJson<{ asset: { previewUrl: string } }>(`/api/admin/media/${presign.assetId}/complete`, {
+    const completed = await reqJson<{ asset: { publicUrl?: string; previewUrl: string } }>(`/api/admin/media/${presign.assetId}/complete`, {
       method: 'POST',
       body: JSON.stringify({ bytes: file.size, durationSec: opts.durationSec || 0 }),
     });
     return {
       assetId: presign.assetId,
-      previewUrl: completed.asset.previewUrl,
+      publicUrl: completed.asset.publicUrl || '',
+      previewUrl: completed.asset.previewUrl || completed.asset.publicUrl || '',
       durationSec: opts.durationSec || 0,
       bytes: file.size,
     };
   }
 
-  const asset = (uploadResponse.asset || {}) as { previewUrl?: string };
+  const asset = (uploadResponse.asset || {}) as { publicUrl?: string; previewUrl?: string };
   return {
     assetId: presign.assetId,
-    previewUrl: asset.previewUrl || '',
+    publicUrl: asset.publicUrl || '',
+    previewUrl: asset.previewUrl || asset.publicUrl || '',
     durationSec: opts.durationSec || 0,
     bytes: file.size,
   };
@@ -380,6 +536,18 @@ export const apiAdminFreezeMember = (userId: string, freeze: boolean, reason?: s
     body: JSON.stringify({ freeze, reason }),
   });
 
+export const apiAdminResetMemberPassword = (userId: string, newPassword?: string) =>
+  reqJson<{ ok: boolean; tempPassword: string }>(`/api/admin/members/${encodeURIComponent(userId)}/reset-password`, {
+    method: 'POST',
+    body: JSON.stringify({ newPassword: newPassword || '' }),
+  });
+
+export const apiAdminKickMemberSessions = (userId: string) =>
+  reqJson<{ ok: boolean }>(`/api/admin/members/${encodeURIComponent(userId)}/kick-sessions`, { method: 'POST' });
+
+export const apiAdminMarkCommunity = (userId: string) =>
+  reqJson<{ ok: boolean }>(`/api/admin/members/${encodeURIComponent(userId)}/mark-community`, { method: 'POST' });
+
 export const apiAdminGetOrders = () => reqJson<{ orders: Record<string, unknown>[] }>('/api/admin/orders');
 
 export const apiAdminConfirmOrder = (orderId: string) =>
@@ -389,6 +557,70 @@ export const apiAdminRefundOrder = (orderId: string, force = false, reason = '')
   reqJson<{ ok: boolean }>(`/api/admin/orders/${encodeURIComponent(orderId)}/refund`, {
     method: 'POST',
     body: JSON.stringify({ force, reason }),
+  });
+
+export interface RedeemCodeRow {
+  id: string;
+  code: string;
+  plan_id: string;
+  billing_type: string;
+  channel_tag: string;
+  batch_note: string;
+  status: 'unused' | 'used' | 'void';
+  used_by_user_id?: string;
+  used_nickname?: string;
+  used_phone?: string;
+  order_id?: string;
+  expires_at?: string;
+  created_at: string;
+  used_at?: string;
+}
+
+export const apiAdminListRedeemCodes = () => reqJson<{ codes: RedeemCodeRow[] }>('/api/admin/redeem-codes');
+
+export const apiAdminCreateRedeemCodes = (payload: {
+  planId: string;
+  billingType?: string;
+  count: number;
+  channelTag: string;
+  batchNote?: string;
+  expiresDays?: number;
+}) =>
+  reqJson<{ ok: boolean; codes: RedeemCodeRow[] }>('/api/admin/redeem-codes', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const apiAdminVoidRedeemCode = (id: string) =>
+  reqJson<{ ok: boolean }>(`/api/admin/redeem-codes/${encodeURIComponent(id)}/void`, { method: 'POST' });
+
+export interface AdminLicenseRow {
+  id: string;
+  user_id: string;
+  user_nickname?: string;
+  user_phone?: string;
+  tool_id: string;
+  tool_name: string;
+  license_key: string;
+  max_devices: number;
+  status: string;
+  created_at: string;
+  expires_at?: string;
+  devices: { id: string; machine_id: string; device_name: string; first_seen_at: string; last_seen_at: string }[];
+}
+
+export const apiAdminListLicenses = () => reqJson<{ licenses: AdminLicenseRow[] }>('/api/admin/licenses');
+
+export const apiAdminUnbindLicense = (licenseId: string, machineId?: string) =>
+  reqJson<{ ok: boolean }>(`/api/admin/licenses/${encodeURIComponent(licenseId)}/unbind`, {
+    method: 'POST',
+    body: JSON.stringify({ machineId: machineId || '' }),
+  });
+
+export const apiAdminSetLicenseStatus = (licenseId: string, status: 'active' | 'revoked') =>
+  reqJson<{ ok: boolean }>(`/api/admin/licenses/${encodeURIComponent(licenseId)}/status`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
   });
 
 export const apiAdminGetSecurity = () =>

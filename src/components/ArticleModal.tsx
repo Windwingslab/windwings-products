@@ -21,6 +21,7 @@ import {
   apiUnlockPost,
   isBackendOnline,
   resolveApiUrl,
+  resolveMediaUrl,
 } from '../services/api';
 
 interface ArticleModalProps {
@@ -222,7 +223,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose, sessi
           <div className="relative z-10 rounded-[20px] p-6 sm:p-8 bg-[#F4F4F4] border border-black/[0.07]">
             {activePost.coverImage && (
               <img
-                src={activePost.coverImage}
+                src={resolveMediaUrl(activePost.coverImage)}
                 alt={activePost.title}
                 className="w-full max-h-64 object-cover rounded-xl mb-5 border border-black/10"
               />
@@ -386,7 +387,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({ post, onClose, sessi
               if (block.type === 'image' && block.imageUrl) {
                 return (
                   <figure key={idx} className="space-y-2">
-                    <img src={block.imageUrl} alt={block.caption || activePost.title} className="w-full rounded-2xl border border-black/10" />
+                    <img src={resolveMediaUrl(block.imageUrl)} alt={block.caption || activePost.title} className="w-full rounded-2xl border border-black/10" />
                     {block.caption && <figcaption className="text-center text-[12px] text-[#555555] font-mono">{block.caption}</figcaption>}
                   </figure>
                 );

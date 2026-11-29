@@ -279,6 +279,49 @@ export const INITIAL_TIERS = [
   },
 ];
 
+export const INITIAL_COURSE_SERIES = [
+  {
+    id: 'awakening',
+    title: '《设计思维觉醒课》',
+    badge: 'COURSE 01 · 核心体系课',
+    subtitle: '从执行美工升级为视觉导演：底层审美框架、色彩光影体系与高溢价报价逻辑。',
+    defaultTier: 'pro',
+    accent: 'pink',
+  },
+  {
+    id: 'ai-advanced',
+    title: '《AI 高级图像课》',
+    badge: 'COURSE 02 · 商业交付体系',
+    subtitle: '把 AI 从抽卡变成稳定商业产线：一致性控制、材质光影精修与成片交付工作流。',
+    defaultTier: 'pro',
+    accent: 'blue',
+  },
+];
+
+export const INITIAL_PAYMENT_CONFIG = {
+  wecomContact: 'windwingslab',
+  wecomQrImage: '',
+  payQrImage: '',
+  instructions: '请扫码付款或添加风哥企业微信（windwingslab），复制订单号并填写你的微信号备注提交，核对付款后立即开通对应会员权益。',
+};
+
+export const INITIAL_COMMUNITY_CONFIG = {
+  starter: {
+    title: '每日选题与高审美灵感社群',
+    subtitle: '年费会员（¥268）及以上专享 · 每日热点选题资讯与风格码交流',
+    wecomId: 'windwingslab',
+    qrImage: '',
+    instructions: '扫码添加风哥企业微信或备注「风人院年费 + 注册手机号」，核验后拉入每日选题与风格码交流群。',
+  },
+  vip: {
+    title: '风哥私域 · 黑金 VIP 闭门群',
+    subtitle: '黑金 VIP（¥3,980）专享 · 亲自监督打卡、自媒体陪跑、商业项目资源与独立软件优先体验',
+    wecomId: 'windwingslab',
+    qrImage: '',
+    instructions: '添加风哥专属企业微信并备注「黑金 VIP + 注册手机号」，1 对 1 建档拉入闭门群并对接独立软件与项目资源。',
+  },
+};
+
 export const INITIAL_TOOLS = [
   {
     id: 'prompt-atlas',
@@ -294,6 +337,10 @@ export const INITIAL_TOOLS = [
     unlockLabel: '年费会员及以上',
     directUrl: '#/me',
     isBaseThree: true,
+    version: 'v1.0',
+    changelog: '支持本地提示词库、风格码图鉴与联网授权核验（限绑 2 台设备）。',
+    downloadUrl: '',
+    maxDevices: 2,
   },
   {
     id: 'topic-agent',
@@ -309,6 +356,10 @@ export const INITIAL_TOOLS = [
     unlockLabel: '年费会员及以上',
     directUrl: '#/me',
     isBaseThree: true,
+    version: 'v1.0',
+    changelog: '内置倒三角选题模板与封面钩子生成器，联网授权核验。',
+    downloadUrl: '',
+    maxDevices: 2,
   },
   {
     id: 'ae-beatsync',
@@ -324,6 +375,10 @@ export const INITIAL_TOOLS = [
     unlockLabel: '年费会员及以上',
     directUrl: '#/me',
     isBaseThree: true,
+    version: 'v1.0',
+    changelog: '适配 After Effects CC 2022+，支持鼓点自动打标与卡点关键帧生成。',
+    downloadUrl: '',
+    maxDevices: 2,
   },
   {
     id: 'deep-dive',
@@ -337,8 +392,12 @@ export const INITIAL_TOOLS = [
     features: ['构图 / 光影 / 色彩多维拆解', '与课程知识库联动'],
     unlockTier: 'vip',
     unlockLabel: '黑金 VIP 专享赠送',
-    directUrl: '#/pricing',
+    directUrl: '#/me',
     isBaseThree: false,
+    version: 'v1.0',
+    changelog: '黑金 VIP 专享赠送独立软件，持续更新。',
+    downloadUrl: '',
+    maxDevices: 2,
   },
   {
     id: 'ae-orbit-depth',
@@ -352,8 +411,12 @@ export const INITIAL_TOOLS = [
     features: ['三维环形阵列', '纵深穿梭镜头路径', 'ScriptHub 统一管理'],
     unlockTier: 'vip',
     unlockLabel: '黑金 VIP 专享赠送',
-    directUrl: '#/pricing',
+    directUrl: '#/me',
     isBaseThree: false,
+    version: 'v1.0',
+    changelog: '含 AE-OrbitArray 与 DepthShuttle 两套舞台空间动效脚本。',
+    downloadUrl: '',
+    maxDevices: 2,
   },
   {
     id: 'cf-hud-studio',
@@ -367,8 +430,12 @@ export const INITIAL_TOOLS = [
     features: ['参数化调节刻度、雷达与数据流', '黑金 VIP 享赠送、持续更新与分销权'],
     unlockTier: 'vip',
     unlockLabel: '黑金 VIP 专享赠送',
-    directUrl: '#/pricing',
+    directUrl: '#/me',
     isBaseThree: false,
+    version: 'v1.0',
+    changelog: '参数化 FUI / HUD 生成与透明通道导出，黑金 VIP 享分销权。',
+    downloadUrl: '',
+    maxDevices: 2,
   },
 ];
 
@@ -381,10 +448,14 @@ export const INITIAL_ASSETS = [
     spec: '高分辨率纹理合集',
     summary: '金属、胶片颗粒、肌理与暗调纹理合集，快速提升画面质感。',
     coverImage: G('asset-texture'),
-    priceLabel: '单买 ¥39.9 / 全课通含',
+    priceLabel: '3年全课通 / 黑金 VIP 含',
     unlockTier: 'pro',
     previewCode: 'TEXTURE-MASTER',
-    directUrl: '#/pricing',
+    directUrl: '#/me',
+    deliveryType: 'netdisk',
+    deliveryUrl: '',
+    deliveryPasscode: '',
+    deliveryNote: '在后台「会员档位·工具·素材」配置网盘链接/提取码或 OSS 下载包后，会员中心一键领取。',
   },
   {
     id: 'daily-sref-vault',
@@ -394,10 +465,14 @@ export const INITIAL_ASSETS = [
     spec: '持续更新',
     summary: '按风格整理的 Midjourney 风格码，附对照图。',
     coverImage: G('asset-sref'),
-    priceLabel: '年费会员每日推送',
+    priceLabel: '年费会员及以上含',
     unlockTier: 'starter',
     previewCode: '',
-    directUrl: '#/pricing',
+    directUrl: '#/me',
+    deliveryType: 'notion',
+    deliveryUrl: '',
+    deliveryPasscode: '',
+    deliveryNote: '会员中心领取专属风格码在线图鉴库访问入口。',
   },
   {
     id: 'cinematic-prompt-json',
@@ -407,10 +482,14 @@ export const INITIAL_ASSETS = [
     spec: '结构化 JSON',
     summary: '商业海报、舞台概念、品牌主视觉的光影与机位提示词。',
     coverImage: G('asset-prompt-json'),
-    priceLabel: '全课通 / 黑金 VIP',
+    priceLabel: '3年全课通 / 黑金 VIP 含',
     unlockTier: 'pro',
     previewCode: 'Volumetric amber rim light, 35mm anamorphic',
-    directUrl: '#/pricing',
+    directUrl: '#/me',
+    deliveryType: 'netdisk',
+    deliveryUrl: '',
+    deliveryPasscode: '',
+    deliveryNote: '含完整结构化 JSON 提示词词典，可直接导入 PromptAtlas。',
   },
   {
     id: 'solo-company-notion',
@@ -423,7 +502,11 @@ export const INITIAL_ASSETS = [
     priceLabel: '黑金 VIP 专享',
     unlockTier: 'vip',
     previewCode: 'NOTION · SOLO-COMPANY-OS',
-    directUrl: '#/pricing',
+    directUrl: '#/me',
+    deliveryType: 'notion',
+    deliveryUrl: '',
+    deliveryPasscode: '',
+    deliveryNote: '复制后可直接部署到你自己的 Notion 工作区。',
   },
 ];
 

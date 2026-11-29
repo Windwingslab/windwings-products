@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SiteCmsDatabase } from '../content/siteCmsData';
+import { resolveMediaUrl } from '../services/api';
 import {
   Wrench,
   Layers,
@@ -92,7 +93,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({ cms }) => {
                 {/* 16:10 High-Res Visual Header */}
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
                   <img
-                    src={tool.coverImage}
+                    src={resolveMediaUrl(tool.coverImage)}
                     alt={tool.shortTitle}
                     className="w-full h-full object-cover card-img-zoom"
                   />
@@ -180,7 +181,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({ cms }) => {
               <div>
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#18181b]">
                   <img
-                    src={asset.coverImage}
+                    src={resolveMediaUrl(asset.coverImage)}
                     alt={asset.shortTitle}
                     className="w-full h-full object-cover card-img-zoom"
                   />

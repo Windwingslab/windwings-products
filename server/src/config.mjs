@@ -91,7 +91,7 @@ export function loadConfig(overrides = {}) {
       privateKeyPath: process.env.WECHAT_PRIVATE_KEY_PATH || '',
       notifyUrl: process.env.WECHAT_NOTIFY_URL || '',
     },
-    smsDriver: overrides.smsDriver || process.env.SMS_DRIVER || 'console',
+    smsDriver: overrides.smsDriver || process.env.SMS_DRIVER || 'disabled',
     aliyunSms: {
       accessKeyId: process.env.ALIYUN_SMS_ACCESS_KEY_ID || '',
       accessKeySecret: process.env.ALIYUN_SMS_ACCESS_KEY_SECRET || '',
@@ -101,7 +101,7 @@ export function loadConfig(overrides = {}) {
     risk: {
       maxUnlocksPerHour: Number(overrides.maxUnlocksPerHour ?? process.env.RISK_MAX_UNLOCKS_PER_HOUR ?? 15),
       maxUnlocksPerDay: Number(overrides.maxUnlocksPerDay ?? process.env.RISK_MAX_UNLOCKS_PER_DAY ?? 40),
-      videoTicketTtlSec: Number(overrides.videoTicketTtlSec ?? process.env.VIDEO_TICKET_TTL_SEC ?? 300),
+      videoTicketTtlSec: Number(overrides.videoTicketTtlSec ?? process.env.VIDEO_TICKET_TTL_SEC ?? 900),
       refundWindowDays: Number(overrides.refundWindowDays ?? process.env.REFUND_WINDOW_DAYS ?? 7),
     },
   };

@@ -24,6 +24,14 @@ const LABELS: Record<string, string> = {
   purchaseUrl: '外部收款链接（留 TODO 则走微信支付/企业微信）',
   terms: '用户服务协议', privacy: '隐私政策', refund: '虚拟商品防白嫖与退款规则',
   updatedAt: '更新日期', sections: '条款章节', heading: '章节标题', body: '正文内容',
+  version: '版本号（如 v1.0）', changelog: '更新日志', downloadUrl: '安装包下载链接（会员中心专属）',
+  downloadAssetId: '或 OSS 媒体资产 ID', maxDevices: '最多绑定设备数（默认 2）',
+  deliveryType: '交付方式（netdisk 网盘 / notion 模板 / oss_file 私有包）',
+  deliveryUrl: '会员专属下载 / Notion 链接（公开页绝不泄露）',
+  deliveryPasscode: '网盘提取码（选填）', deliveryNote: '领取使用说明',
+  wecomContact: '风哥企业微信号', wecomQrImage: '风哥企微名片二维码', payQrImage: '微信/支付宝收款二维码',
+  instructions: '下单付款指引文案（支持 {orderId} 自动替换单号）', wecomId: '社群对接企微号',
+  qrImage: '社群活码 / 企微二维码', defaultTier: '默认解锁档位', accent: '专栏色系（pink / blue / green / yellow）',
 };
 
 const ENUMS: Record<string, { value: string; label: string }[]> = {
@@ -32,6 +40,23 @@ const ENUMS: Record<string, { value: string; label: string }[]> = {
     { value: 'starter', label: 'starter（年费会员）' },
     { value: 'pro', label: 'pro（3年全课通）' },
     { value: 'vip', label: 'vip（黑金 VIP）' },
+  ],
+  defaultTier: [
+    { value: 'free', label: 'free（免费公开）' },
+    { value: 'starter', label: 'starter（年费会员）' },
+    { value: 'pro', label: 'pro（3年全课通）' },
+    { value: 'vip', label: 'vip（黑金 VIP）' },
+  ],
+  accent: [
+    { value: 'pink', label: 'pink（粉色角标）' },
+    { value: 'blue', label: 'blue（蓝色角标）' },
+    { value: 'green', label: 'green（绿色角标）' },
+    { value: 'yellow', label: 'yellow（黄色角标）' },
+  ],
+  deliveryType: [
+    { value: 'netdisk', label: 'netdisk（夸克/百度网盘+提取码）' },
+    { value: 'notion', label: 'notion（Notion 模板复制链接）' },
+    { value: 'oss_file', label: 'oss_file（阿里云 OSS 私有直链）' },
   ],
   billingType: [
     { value: 'yearly', label: 'yearly（按年订阅 · 1年有效期）' },
@@ -64,7 +89,8 @@ function limitFor(path: string, key: string): number | undefined {
   return undefined;
 }
 
-const isImageKey = (k: string) => k === 'image' || k === 'coverImage' || k === 'sliderImage' || k.endsWith('Image');
+const isImageKey = (k: string) =>
+  k === 'image' || k === 'coverImage' || k === 'sliderImage' || k === 'qrImage' || k === 'wecomQrImage' || k === 'payQrImage' || k.endsWith('Image');
 
 const inputCls =
   'w-full bg-white border border-black/15 rounded-xl px-3 py-2 text-[13.5px] text-[#18181b] focus:outline-none focus:border-[#18181b]';
@@ -105,7 +131,7 @@ const ImageField: React.FC<{ value: string; onChange: (v: string) => void }> = (
                 setBusy(true);
                 try {
                   const res = await apiAdminUploadMediaFile(f, { kind: 'image', accessTier: 'free' });
-                  onChange(res.previewUrl);
+                  onChange(res.publicUrl || res.previewUrl);
                 } catch {
                   onChange(await compressImageFile(f, 1400));
                 } finally {

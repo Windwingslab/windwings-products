@@ -3,6 +3,15 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { normalizeTier, TIER_RANK } from './security.mjs';
 
+function ensureColumns(db, table, columns) {
+  const existing = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+  for (const [col, def] of columns) {
+    if (!existing.has(col)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  }
+}
+
 export function openDatabase(dbPath) {
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -21,6 +30,7 @@ export function openDatabase(dbPath) {
     CREATE TABLE IF NOT EXISTS posts (
       id TEXT PRIMARY KEY,
       category TEXT NOT NULL,
+      series_id TEXT DEFAULT '',
       issue_number TEXT NOT NULL,
       date TEXT NOT NULL,
       title TEXT NOT NULL,
@@ -29,6 +39,7 @@ export function openDatabase(dbPath) {
       access_tier TEXT NOT NULL DEFAULT 'free',
       cover_gradient TEXT NOT NULL DEFAULT '',
       cover_image TEXT DEFAULT '',
+      cover_asset_id TEXT DEFAULT '',
       prompt_code TEXT DEFAULT '',
       style_ref_code TEXT DEFAULT '',
       video_asset_id TEXT DEFAULT '',
@@ -70,6 +81,8 @@ export function openDatabase(dbPath) {
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       phone TEXT UNIQUE NOT NULL,
+      password_hash TEXT DEFAULT '',
+      password_updated_at TEXT,
       nickname TEXT NOT NULL,
       source TEXT NOT NULL DEFAULT '直接访问',
       tier TEXT NOT NULL DEFAULT 'free',
@@ -77,8 +90,29 @@ export function openDatabase(dbPath) {
       is_lifetime INTEGER NOT NULL DEFAULT 0,
       is_frozen INTEGER NOT NULL DEFAULT 0,
       freeze_reason TEXT DEFAULT '',
+      community_joined_at TEXT,
       created_at TEXT NOT NULL,
       last_login_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      token_jti TEXT UNIQUE NOT NULL,
+      device_label TEXT NOT NULL DEFAULT '未知设备',
+      user_agent TEXT DEFAULT '',
+      ip TEXT DEFAULT '',
+      created_at TEXT NOT NULL,
+      last_seen_at TEXT NOT NULL,
+      revoked_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id, revoked_at, created_at);
+
+    CREATE TABLE IF NOT EXISTS auth_rate_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL DEFAULT 0,
+      reset_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS sms_codes (
@@ -99,6 +133,10 @@ export function openDatabase(dbPath) {
       billing_type TEXT NOT NULL DEFAULT 'yearly',
       amount_cents INTEGER NOT NULL,
       original_amount_cents INTEGER DEFAULT 0,
+      discount_cents INTEGER NOT NULL DEFAULT 0,
+      upgrade_from_order_id TEXT DEFAULT '',
+      redeem_code_id TEXT DEFAULT '',
+      payment_note TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'pending',
       channel TEXT NOT NULL DEFAULT 'wecom_manual',
       provider_txn_id TEXT DEFAULT '',
@@ -111,6 +149,23 @@ export function openDatabase(dbPath) {
       paid_at TEXT,
       refunded_at TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS redeem_codes (
+      id TEXT PRIMARY KEY,
+      code TEXT UNIQUE NOT NULL,
+      plan_id TEXT NOT NULL,
+      billing_type TEXT NOT NULL DEFAULT 'yearly',
+      channel_tag TEXT NOT NULL DEFAULT '私域',
+      batch_note TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'unused',
+      used_by_user_id TEXT DEFAULT '',
+      order_id TEXT DEFAULT '',
+      expires_at TEXT,
+      created_at TEXT NOT NULL,
+      used_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_redeem_codes_status ON redeem_codes(status, created_at);
 
     CREATE TABLE IF NOT EXISTS content_access_logs (
       id TEXT PRIMARY KEY,
@@ -133,9 +188,31 @@ export function openDatabase(dbPath) {
       tool_id TEXT NOT NULL,
       tool_name TEXT NOT NULL DEFAULT '',
       license_key TEXT UNIQUE NOT NULL,
+      max_devices INTEGER NOT NULL DEFAULT 2,
       status TEXT NOT NULL DEFAULT 'active',
       created_at TEXT NOT NULL,
       expires_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS tool_license_devices (
+      id TEXT PRIMARY KEY,
+      license_id TEXT NOT NULL,
+      machine_id TEXT NOT NULL,
+      device_name TEXT NOT NULL DEFAULT '桌面设备',
+      first_seen_at TEXT NOT NULL,
+      last_seen_at TEXT NOT NULL,
+      revoked_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_license_devices ON tool_license_devices(license_id, revoked_at);
+
+    CREATE TABLE IF NOT EXISTS learning_progress (
+      user_id TEXT NOT NULL,
+      post_id TEXT NOT NULL,
+      completed INTEGER NOT NULL DEFAULT 0,
+      video_position_sec INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, post_id)
     );
 
     CREATE TABLE IF NOT EXISTS risk_alerts (
@@ -171,14 +248,36 @@ export function openDatabase(dbPath) {
       ts TEXT NOT NULL
     );
   `);
+
+  // Safe idempotent column migrations for existing DB files
+  ensureColumns(db, 'posts', [
+    ['series_id', "TEXT DEFAULT ''"],
+    ['cover_asset_id', "TEXT DEFAULT ''"],
+  ]);
+  ensureColumns(db, 'users', [
+    ['password_hash', "TEXT DEFAULT ''"],
+    ['password_updated_at', 'TEXT'],
+    ['community_joined_at', 'TEXT'],
+  ]);
+  ensureColumns(db, 'orders', [
+    ['discount_cents', 'INTEGER NOT NULL DEFAULT 0'],
+    ['upgrade_from_order_id', "TEXT DEFAULT ''"],
+    ['redeem_code_id', "TEXT DEFAULT ''"],
+    ['payment_note', "TEXT DEFAULT ''"],
+  ]);
+  ensureColumns(db, 'tool_licenses', [['max_devices', 'INTEGER NOT NULL DEFAULT 2']]);
+
   return db;
 }
 
 export function rowToPost(row) {
   if (!row) return null;
+  const category = row.category || 'daily_topic';
+  const seriesId = row.series_id || (category === 'awakening_course' ? 'awakening' : '');
   return {
     id: row.id,
-    category: row.category,
+    category,
+    seriesId: seriesId || undefined,
     issueNumber: row.issue_number,
     date: row.date,
     title: row.title,
@@ -187,6 +286,7 @@ export function rowToPost(row) {
     accessTier: normalizeTier(row.access_tier),
     coverGradient: row.cover_gradient || '',
     coverImage: row.cover_image || undefined,
+    coverAssetId: row.cover_asset_id || undefined,
     promptCode: row.prompt_code || undefined,
     styleRefCode: row.style_ref_code || undefined,
     videoAssetId: row.video_asset_id || undefined,
@@ -201,20 +301,23 @@ export function rowToPost(row) {
 
 export function upsertPost(db, post, sortOrder = 0) {
   const now = new Date().toISOString();
+  const category = post.category || 'daily_topic';
+  const seriesId = post.seriesId || (category === 'awakening_course' ? 'awakening' : '');
   const stmt = db.prepare(`
     INSERT INTO posts (
-      id, category, issue_number, date, title, subtitle, tags_json, access_tier,
-      cover_gradient, cover_image, prompt_code, style_ref_code, video_asset_id, video_url,
+      id, category, series_id, issue_number, date, title, subtitle, tags_json, access_tier,
+      cover_gradient, cover_image, cover_asset_id, prompt_code, style_ref_code, video_asset_id, video_url,
       video_duration, read_minutes, content_blocks_json, preview_block_count, status, sort_order,
       created_at, updated_at
     ) VALUES (
-      ?, ?, ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
       ?, ?
     )
     ON CONFLICT(id) DO UPDATE SET
       category=excluded.category,
+      series_id=excluded.series_id,
       issue_number=excluded.issue_number,
       date=excluded.date,
       title=excluded.title,
@@ -223,6 +326,7 @@ export function upsertPost(db, post, sortOrder = 0) {
       access_tier=excluded.access_tier,
       cover_gradient=excluded.cover_gradient,
       cover_image=excluded.cover_image,
+      cover_asset_id=excluded.cover_asset_id,
       prompt_code=excluded.prompt_code,
       style_ref_code=excluded.style_ref_code,
       video_asset_id=excluded.video_asset_id,
@@ -237,7 +341,8 @@ export function upsertPost(db, post, sortOrder = 0) {
   `);
   stmt.run(
     post.id,
-    post.category || 'daily_topic',
+    category,
+    seriesId,
     post.issueNumber || '',
     post.date || now.slice(0, 10),
     post.title || '未命名文章',
@@ -246,6 +351,7 @@ export function upsertPost(db, post, sortOrder = 0) {
     normalizeTier(post.accessTier),
     post.coverGradient || '',
     post.coverImage || '',
+    post.coverAssetId || '',
     post.promptCode || '',
     post.styleRefCode || '',
     post.videoAssetId || '',
@@ -296,6 +402,8 @@ export function computeEffectiveUser(row) {
     isLifetime,
     isFrozen: Boolean(row.is_frozen),
     freezeReason: row.freeze_reason || '',
+    hasPassword: Boolean(row.password_hash),
+    communityJoinedAt: row.community_joined_at || undefined,
     createdAt: row.created_at,
   };
 }
