@@ -134,11 +134,12 @@ export function createAppServer(configOverrides = {}) {
     let nextTier = TIER_RANK[tier] >= TIER_RANK[current.tier] ? tier : current.tier;
     let expiresAt = null;
     if (!isLifetime) {
+      const years = billingType === '3year' ? 3 : 1;
       const base =
         current.tier === tier && current.tierExpiresAt && new Date(current.tierExpiresAt) > new Date()
           ? new Date(current.tierExpiresAt)
           : new Date();
-      base.setFullYear(base.getFullYear() + 1);
+      base.setFullYear(base.getFullYear() + years);
       expiresAt = base.toISOString();
     }
     db.prepare('UPDATE users SET tier = ?, tier_expires_at = ?, is_lifetime = ? WHERE id = ?').run(

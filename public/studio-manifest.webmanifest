@@ -1,0 +1,31 @@
+{
+  "id": "./studio.html",
+  "name": "风人院 Studio · 实时发布客户端",
+  "short_name": "风人院 Studio",
+  "description": "个人风人院独立管理后台与每日内容实时部署客户端",
+  "start_url": "./studio.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8F8F7",
+  "theme_color": "#18181b",
+  "icons": [
+    {
+      "src": "./studio-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./studio-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./studio-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

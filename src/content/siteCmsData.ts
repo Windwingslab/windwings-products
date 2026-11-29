@@ -96,7 +96,7 @@ export interface MembershipTier {
   originalPrice?: string;
   promoBadge?: string;
   period: string;
-  billingType: 'yearly' | 'lifetime';
+  billingType: 'yearly' | '3year' | 'lifetime';
   tagline: string;
   featured: boolean;
   ctaText: string;
@@ -209,7 +209,7 @@ export const DEFAULT_LEGAL_DOCS: SiteCmsDatabase['legalDocs'] = {
       },
       {
         heading: '三、会员档位与活动调价说明',
-        body: '各档位会员（年费创作者会员、全课通永久会员、风哥私域黑金 VIP）权益以购买当时价格页公示为准。平台可根据运营节奏推出限时活动价、早鸟价或调整后续新购定价，已成功购买用户的当期有效权益不受后续调价影响。',
+        body: '各档位会员（年费创作者会员、3年全课通会员、风哥私域黑金 VIP）权益以购买当时价格页公示为准。平台可根据运营节奏推出限时活动价、早鸟价或调整后续新购定价，已成功购买用户的当期有效权益不受后续调价影响。',
       },
       {
         heading: '四、知识产权声明',
@@ -310,7 +310,7 @@ export const DEFAULT_SITE: SiteContent = {
       subtitle: '找到你现在的位置，就能找到下一步。',
       items: [
         { title: '陷入低价内卷的设计师', pain: '改稿到深夜，单价却越压越低。', outcome: '建立高溢价审美体系，敢报价', path: '设计思维觉醒课', image: './visuals/en-detail-1.jpg' },
-        { title: '出图靠运气的 AI 创作者', pain: '提示词时灵时不灵，做不出整套一致的交付。', outcome: '搭起可复用的 AI 视觉产线', path: '全课通永久会员', image: G('course-alpha-consistency') },
+        { title: '出图靠运气的 AI 创作者', pain: '提示词时灵时不灵，做不出整套一致的交付。', outcome: '搭起可复用的 AI 视觉产线', path: '3年全课通会员', image: G('course-alpha-consistency') },
         { title: '有审美没流量的手艺人', pain: '作品不错，却不知道每天该发什么。', outcome: '每日选题 + 高审美封面带来客户', path: '年费创作者会员', image: './visuals/xuliang-detail.jpg' },
         { title: '准备做一人公司的操盘手', pain: '一个人精力有限，缺执行监督和合作圈。', outcome: '风哥亲自监督 + 自媒体陪跑 + 项目资源', path: '风哥私域 · 黑金 VIP', image: G('asset-notion') },
       ],
@@ -354,20 +354,20 @@ export const DEFAULT_SITE: SiteContent = {
       title: '选择你的增长档位',
       subtitle: '价格与活动随时可在后台灵活调整，按需选择最适合你的节奏。',
       comparison: [
-        { feature: '当前价格', starter: '¥268 / 年', pro: '¥698 / 永久', vip: '¥3,980 / 年' },
+        { feature: '当前价格', starter: '¥268 / 年', pro: '¥698 / 3年', vip: '¥3,980 / 年' },
         { feature: '3 款基础自研工具（PromptAtlas / TopicAgent / AE-BeatSync）', starter: '✓', pro: '✓', vip: '✓' },
         { feature: '每日热点选题资讯与社群资源', starter: '✓', pro: '✓', vip: '✓' },
         { feature: '每日高审美提示词与 Midjourney 风格码', starter: '✓', pro: '✓', vip: '✓' },
-        { feature: '《设计思维觉醒课》全套（图文 + 视频）', starter: '部分章节', pro: '✓ 永久', vip: '✓' },
-        { feature: '《AI 高级图像课》与商业交付课', starter: '—', pro: '✓ 永久', vip: '✓' },
-        { feature: '《每日更新实操课》全站连载', starter: '部分', pro: '✓ 永久', vip: '✓' },
+        { feature: '《设计思维觉醒课》全套（图文 + 视频）', starter: '部分章节', pro: '✓ 3年畅看', vip: '✓' },
+        { feature: '《AI 高级图像课》与商业交付课', starter: '—', pro: '✓ 3年畅看', vip: '✓' },
+        { feature: '《每日更新实操课》全站连载', starter: '部分', pro: '✓ 3年畅看', vip: '✓' },
         { feature: '定期的私人社群（黑金私域闭门交流）', starter: '—', pro: '—', vip: '✓' },
         { feature: '定期的软件更新 + 赠送风哥开发的全部独立软件', starter: '基础 3 款', pro: '基础 3 款', vip: '✓ 全套赠送+更新' },
         { feature: '风哥亲自监督 + 手把手带你一起做自媒体', starter: '—', pro: '—', vip: '✓' },
         { feature: '项目资源分享 & 新产品优先体验/分销权', starter: '—', pro: '—', vip: '✓' },
       ],
       faq: [
-        { q: '268 年费、698 永久和 3980 黑金 VIP 怎么选？', a: '想先用工具和每日选题跑起来：选 ¥268/年。想一次买断系统学完风人院全部课程：选 ¥698 永久会员。想进风哥私域圈子、拿全套独立软件、手把手做自媒体和对接项目资源：选 ¥3,980 黑金 VIP。' },
+        { q: '268 年费、698 三年全课通和 3980 黑金 VIP 怎么选？', a: '想先用工具和每日选题跑起来：选 ¥268/年。想系统学完风人院全部课程并在 3 年内持续追更：选 ¥698 三年全课通会员。想进风哥私域圈子、拿全套独立软件、手把手做自媒体和对接项目资源：选 ¥3,980 黑金 VIP。' },
         { q: '为什么有活动划线价？价格后面会涨吗？', a: '平台会根据课程与软件更新节奏举办限时活动（例如原价 ¥698 活动期特惠 ¥268），后台实时调整，早买早锁定当期权益。' },
         { q: '虚拟商品退款规则是什么？', a: '7 天内保持「零消费」（未解锁付费正文/视频/提示词/工具授权/未入群）可全额退；一旦在二次确认后解锁任意付费内容，即视为数字商品交付完成，不再支持无理由退款。详见《虚拟商品防白嫖与退款规则》。' },
       ],
@@ -440,21 +440,21 @@ export const INITIAL_CMS_DB: SiteCmsDatabase = {
     },
     {
       id: 'pro',
-      name: '全课通永久会员',
-      badge: 'TIER 02 · 全课程买断',
+      name: '3年全课通会员',
+      badge: 'TIER 02 · 3年全课程',
       price: '698',
       originalPrice: '1298',
-      promoBadge: '永久有效',
-      period: '元 / 永久',
-      billingType: 'lifetime',
-      tagline: '一次开通，解锁风人院所有图文与视频课程权限',
+      promoBadge: '3年畅学',
+      period: '元 / 3年',
+      billingType: '3year',
+      tagline: '一次开通，3 年解锁风人院所有图文与视频课程权限',
       featured: true,
-      ctaText: '开通 ¥698 永久全课通',
+      ctaText: '开通 ¥698 三年全课通',
       purchaseUrl: 'TODO',
       highlights: [
-        '《设计思维觉醒课》全部章节（含高清加密视频）',
+        '《设计思维觉醒课》全部章节（含高清加密视频，3 年有效期）',
         '《AI 高级图像课》与商业交付体系课完整权限',
-        '《每日更新实操课》全站连载永久打开',
+        '《每日更新实操课》全站连载 3 年持续畅看',
         '包含年费会员全部基础工具与每日灵感资源',
       ],
     },
@@ -844,7 +844,7 @@ export function normalizeDb(raw: unknown): SiteCmsDatabase {
   merged.membershipTiers = (merged.membershipTiers || INITIAL_CMS_DB.membershipTiers).map((t) => ({
     ...t,
     id: (normalizeTierId(t.id) === 'free' ? 'starter' : normalizeTierId(t.id)) as MembershipTier['id'],
-    billingType: t.billingType || (t.period?.includes('永久') ? 'lifetime' : 'yearly'),
+    billingType: t.billingType || (t.period?.includes('3年') ? '3year' : t.period?.includes('永久') ? 'lifetime' : 'yearly'),
   }));
   merged.tools = (merged.tools || INITIAL_CMS_DB.tools).map((t) => ({
     ...t,
@@ -931,6 +931,6 @@ export const TIER_RANK: Record<AccessTier, number> = { free: 0, starter: 1, pro:
 export const TIER_LABELS: Record<AccessTier, { label: string; colorClass: string }> = {
   free: { label: '免费', colorClass: 'bg-[#D1F48C] text-[#273416] border-[#7CB518]/30 font-bold' },
   starter: { label: '年费会员', colorClass: 'bg-[#C3DBFF] text-[#0A0D27] border-[#5B8DEF]/30 font-bold' },
-  pro: { label: '全课通永久', colorClass: 'bg-[#FFB8FC] text-[#9A0103] border-[#9A0103]/20 font-bold' },
+  pro: { label: '3年全课通', colorClass: 'bg-[#FFB8FC] text-[#9A0103] border-[#9A0103]/20 font-bold' },
   vip: { label: '黑金 VIP', colorClass: 'bg-[#FFFA64] text-[#441F16] border-[#441F16]/25 font-bold' },
 };

@@ -35,7 +35,7 @@ export interface OrderRecord {
   userPhone?: string;
   planId: PaidTier;
   planName?: string;
-  billingType?: 'yearly' | 'lifetime';
+  billingType?: 'yearly' | '3year' | 'lifetime';
   amount: number;
   status: 'pending' | 'paid' | 'refunded';
   channel: string;
@@ -87,7 +87,7 @@ const K = {
 export const PLAN_PRICES: Record<PaidTier, number> = { starter: 268, pro: 698, vip: 3980 };
 export const PLAN_NAMES: Record<PaidTier, string> = {
   starter: '年费创作者会员',
-  pro: '全课通永久会员',
+  pro: '3年全课通会员',
   vip: '风哥私域 · 黑金 VIP',
 };
 
@@ -225,7 +225,7 @@ function saveOrders(orders: OrderRecord[]) {
   write(K.orders, orders);
 }
 
-export function createOrder(planId: PaidTier, amount?: number, channel = '企业微信', billingType: 'yearly' | 'lifetime' = 'yearly'): OrderRecord {
+export function createOrder(planId: PaidTier, amount?: number, channel = '企业微信', billingType: 'yearly' | '3year' | 'lifetime' = 'yearly'): OrderRecord {
   const user = getSession();
   if (!user) throw new Error('请先登录');
   const now = new Date().toISOString();
@@ -246,7 +246,7 @@ export function createOrder(planId: PaidTier, amount?: number, channel = '企业
   return order;
 }
 
-function grantTier(userId: string, tier: PaidTier, billingType: 'yearly' | 'lifetime' = 'yearly') {
+function grantTier(userId: string, tier: PaidTier, billingType: 'yearly' | '3year' | 'lifetime' = 'yearly') {
   const users = listUsers();
   const idx = users.findIndex((u) => u.id === userId);
   if (idx < 0) return;
@@ -254,11 +254,12 @@ function grantTier(userId: string, tier: PaidTier, billingType: 'yearly' | 'life
   const isLifetime = billingType === 'lifetime' || Boolean(current.isLifetime);
   let tierExpiresAt: string | undefined;
   if (!isLifetime) {
+    const years = billingType === '3year' ? 3 : 1;
     const base =
       current.tier === tier && current.tierExpiresAt && new Date(current.tierExpiresAt) > new Date()
         ? new Date(current.tierExpiresAt)
         : new Date();
-    base.setFullYear(base.getFullYear() + 1);
+    base.setFullYear(base.getFullYear() + years);
     tierExpiresAt = base.toISOString();
   }
   const newTier = TIER_RANK[tier] >= TIER_RANK[current.tier] ? tier : current.tier;
@@ -274,7 +275,7 @@ export function markOrderPaid(orderId: string) {
   order.status = 'paid';
   order.paidAt = new Date().toISOString();
   saveOrders(orders);
-  grantTier(order.userId, order.planId, order.billingType || (order.planId === 'pro' ? 'lifetime' : 'yearly'));
+  grantTier(order.userId, order.planId, order.billingType || (order.planId === 'pro' ? '3year' : 'yearly'));
   const events = read<TrackEvent[]>(K.events, []);
   events.push({ id: uid('ev'), type: 'paid', path: '/pricing', anonId: 'admin', userId: order.userId, source: '后台', ts: order.paidAt });
   write(K.events, events.slice(-8000));
@@ -290,7 +291,7 @@ export function markOrderRefunded(orderId: string) {
 }
 
 export function grantMembershipManually(userId: string, tier: PaidTier) {
-  const billingType = tier === 'pro' ? 'lifetime' : 'yearly';
+  const billingType = tier === 'pro' ? '3year' : 'yearly';
   const order: OrderRecord = {
     id: `FRY${Date.now().toString().slice(-8)}`,
     userId,
@@ -474,13 +475,13 @@ export function seedDemoData() {
           events.push({ id: uid('ev'), type: 'checkout_start', path: '/pricing', anonId, source, ts: ts.toISOString(), isDemo: true });
           const paid = Math.random() < 0.7;
           const expires = new Date(ts);
-          expires.setFullYear(expires.getFullYear() + 1);
+          expires.setFullYear(expires.getFullYear() + (tier === 'pro' ? 3 : 1));
           orders.push({
             id: `DEMO${uid('').slice(-8).toUpperCase()}`,
             userId: user.id,
             planId: tier,
             planName: PLAN_NAMES[tier],
-            billingType: tier === 'pro' ? 'lifetime' : 'yearly',
+            billingType: tier === 'pro' ? '3year' : 'yearly',
             amount: PLAN_PRICES[tier],
             status: paid ? 'paid' : 'pending',
             channel: '企业微信',
@@ -490,8 +491,7 @@ export function seedDemoData() {
           });
           if (paid) {
             user.tier = tier;
-            if (tier === 'pro') user.isLifetime = true;
-            else user.tierExpiresAt = expires.toISOString();
+            user.tierExpiresAt = expires.toISOString();
           }
         }
       }

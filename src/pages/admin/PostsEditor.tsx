@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   SiteCmsDatabase,
   ArticlePost,
@@ -42,6 +42,8 @@ interface PostsEditorProps {
   onUpdateCms: (next: SiteCmsDatabase) => void;
   onSyncPublished?: (next: SiteCmsDatabase) => void;
   onPreviewPost: (post: ArticlePost) => void;
+  focusPostId?: string;
+  focusCategory?: 'daily_topic' | 'daily_course' | 'awakening_course' | 'membership';
 }
 
 /** Compress an uploaded image file into a clean data URL fallback for offline static mode */
@@ -76,12 +78,21 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
   onUpdateCms,
   onSyncPublished,
   onPreviewPost,
+  focusPostId,
+  focusCategory,
 }) => {
   const online = isBackendOnline();
-  const [activeTab, setActiveTab] = useState<'daily_topic' | 'daily_course' | 'awakening_course' | 'membership'>('daily_topic');
+  const [activeTab, setActiveTab] = useState<'daily_topic' | 'daily_course' | 'awakening_course' | 'membership'>(
+    focusCategory || 'daily_topic'
+  );
 
   const filteredPosts = cms.posts.filter((p) => (activeTab === 'membership' ? false : p.category === activeTab));
-  const [selectedPostId, setSelectedPostId] = useState<string>(filteredPosts[0]?.id || cms.posts[0]?.id || '');
+  const [selectedPostId, setSelectedPostId] = useState<string>(focusPostId || filteredPosts[0]?.id || cms.posts[0]?.id || '');
+
+  useEffect(() => {
+    if (focusCategory) setActiveTab(focusCategory);
+    if (focusPostId) setSelectedPostId(focusPostId);
+  }, [focusPostId, focusCategory]);
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [savingPost, setSavingPost] = useState(false);
@@ -536,13 +547,14 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                         value={tier.billingType}
                         onChange={(e) => {
                           const nextTiers = cms.membershipTiers.map((t, i) =>
-                            i === tIdx ? { ...t, billingType: e.target.value as 'yearly' | 'lifetime' } : t
+                            i === tIdx ? { ...t, billingType: e.target.value as 'yearly' | '3year' | 'lifetime' } : t
                           );
                           onUpdateCms({ ...cms, membershipTiers: nextTiers });
                         }}
                         className="w-full bg-white border border-black/15 rounded-lg px-2 py-2"
                       >
-                        <option value="yearly">按年 (365天)</option>
+                        <option value="yearly">按年 (1年)</option>
+                        <option value="3year">3年课程权限</option>
                         <option value="lifetime">永久有效</option>
                       </select>
                     </label>
@@ -642,7 +654,7 @@ export const PostsEditor: React.FC<PostsEditorProps> = ({
                   >
                     <option value="free">免费公开钩子</option>
                     <option value="starter">年费会员（¥268）解锁</option>
-                    <option value="pro">全课通永久（¥698）解锁</option>
+                    <option value="pro">3年全课通（¥698）解锁</option>
                     <option value="vip">黑金 VIP（¥3980）专享</option>
                   </select>
                 </label>

@@ -73,7 +73,7 @@ export const MembersPanel: React.FC = () => {
           <option value="all">全部档位</option>
           <option value="free">免费用户</option>
           <option value="starter">年费会员（¥268）</option>
-          <option value="pro">全课通永久（¥698）</option>
+          <option value="pro">3年全课通（¥698）</option>
           <option value="vip">黑金 VIP（¥3980）</option>
         </select>
         <span className="text-[13px] text-[#64646b]">共 {users.length} 人</span>
@@ -152,7 +152,7 @@ export const MembersPanel: React.FC = () => {
                           await apiAdminFreezeMember(u.id, freeze, freeze ? '管理员手动风控冻结' : '');
                         }
                       } else if (confirm(`为 ${u.nickname} 开通 ${PLAN_NAMES[v as PaidTier]}？`)) {
-                        if (online) await apiAdminGrantMember(u.id, v, v === 'pro' ? 'lifetime' : 'yearly');
+                        if (online) await apiAdminGrantMember(u.id, v, v === 'pro' ? '3year' : 'yearly');
                         else grantMembershipManually(u.id, v as PaidTier);
                       }
                       refresh();
@@ -161,7 +161,7 @@ export const MembersPanel: React.FC = () => {
                   >
                     <option value="">操作…</option>
                     <option value="starter">开通 年费会员 (¥268)</option>
-                    <option value="pro">开通 全课通永久 (¥698)</option>
+                    <option value="pro">开通 3年全课通 (¥698)</option>
                     <option value="vip">开通 黑金 VIP (¥3980)</option>
                     <option value="revoke">取消会员权限</option>
                     {online && <option value={u.isFrozen ? 'unfreeze' : 'freeze'}>{u.isFrozen ? '解除账号冻结' : '风控冻结该账号'}</option>}

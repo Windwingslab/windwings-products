@@ -161,7 +161,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header currentPath={path} brandName={cms.site.brand.name} brandTagline={cms.site.brand.tagline} session={session} />
+      {!isAdmin && <Header currentPath={path} brandName={cms.site.brand.name} brandTagline={cms.site.brand.tagline} session={session} />}
       <main className="flex-1">{renderPage()}</main>
       {!isAdmin && <FooterCTA site={cms.site} />}
       <ArticleModal

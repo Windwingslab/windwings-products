@@ -137,7 +137,7 @@ export const MediaLibraryPanel: React.FC = () => {
             >
               <option value="free">免费公开试看</option>
               <option value="starter">年费会员（¥268）解锁</option>
-              <option value="pro">全课通永久（¥698）解锁</option>
+              <option value="pro">3年全课通（¥698）解锁</option>
               <option value="vip">黑金 VIP（¥3980）专享</option>
             </select>
           </label>
